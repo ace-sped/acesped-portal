@@ -115,7 +115,7 @@ export default function Footer() {
             </ul>
             <div className="mt-6">
               <a
-                href="https://cs2002.webhostbox.net:2096/logout/?locale=en"
+                href="https://standard3.doveserver.com:2096/webmaillogout.cgi"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center px-4 py-2 bg-red-800 text-white rounded-lg font-medium hover:bg-gray-700 hover:shadow-lg hover:scale-105 transition-all duration-200 text-sm"
