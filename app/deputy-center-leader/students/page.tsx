@@ -5,13 +5,16 @@ import React, { useState, useEffect, useRef } from 'react';
 import DeputyCenterLeaderLayout from '../components/DeputyCenterLeaderLayout';
 import {
     Search, GraduationCap, ChevronLeft, ChevronRight, Loader2,
-    Eye, EyeOff, FileText, MoreVertical, Trash2, Filter, Edit, Upload, Download
+    Eye, EyeOff, FileText, MoreVertical, Trash2, Filter, Edit, Upload, Download, Undo2
 } from 'lucide-react';
 import Link from 'next/link';
+import { toast } from 'react-hot-toast';
 
 interface Student {
     id: string;
     userId: string | null;
+    applicationId?: string | null;
+    isMigrated?: boolean;
     matricNumber: string | null;
     registrationNumber: string | null;
     firstname?: string;
@@ -53,6 +56,7 @@ export default function DeputyCenterLeaderStudentsPage() {
     const [uploadMessage, setUploadMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
     const csvInputRef = useRef<HTMLInputElement>(null);
     const [showEditPassword, setShowEditPassword] = useState(false);
+    const [cancellingMigrationId, setCancellingMigrationId] = useState<string | null>(null);
     const [editForm, setEditForm] = useState<EditStudentForm>({
         id: '',
         firstname: '',
@@ -102,6 +106,41 @@ export default function DeputyCenterLeaderStudentsPage() {
     const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
         setSearchTerm(e.target.value);
         setPagination(prev => ({ ...prev, page: 1 }));
+    };
+
+    const handleCancelMigration = async (student: Student) => {
+        if (!student.isMigrated && !student.applicationId) {
+            toast.error('This student was not created from an application migration.');
+            return;
+        }
+
+        if (
+            !confirm(
+                `Cancel migration for ${student.name}?\n\nThis removes the student record. The applicant stays approved and can be migrated again.`
+            )
+        ) {
+            return;
+        }
+
+        try {
+            setCancellingMigrationId(student.id);
+            const response = await fetch('/api/deputy-center-leader/students/cancel-migration', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ studentId: student.id }),
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Failed to cancel migration');
+            }
+            toast.success(data.message || 'Migration cancelled');
+            await fetchStudents();
+        } catch (error) {
+            console.error('Cancel migration error:', error);
+            toast.error(error instanceof Error ? error.message : 'Failed to cancel migration');
+        } finally {
+            setCancellingMigrationId(null);
+        }
     };
 
     const handleDelete = async (id: string) => {
@@ -454,6 +493,21 @@ export default function DeputyCenterLeaderStudentsPage() {
                                                     <button className="p-2 text-gray-400 hover:text-purple-600 transition-colors">
                                                         <Eye className="h-4 w-4" />
                                                     </button>
+                                                    {(student.isMigrated || student.applicationId) && (
+                                                        <button
+                                                            onClick={() => void handleCancelMigration(student)}
+                                                            disabled={cancellingMigrationId === student.id}
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                            title="Cancel migration and remove student record"
+                                                        >
+                                                            {cancellingMigrationId === student.id ? (
+                                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                            ) : (
+                                                                <Undo2 className="h-3.5 w-3.5" />
+                                                            )}
+                                                            Cancel Migration
+                                                        </button>
+                                                    )}
                                                     <button
                                                         onClick={() => handleDelete(student.id)}
                                                         className="p-2 text-gray-400 hover:text-red-600 transition-colors"

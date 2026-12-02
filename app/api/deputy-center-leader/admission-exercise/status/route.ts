@@ -22,10 +22,10 @@ export async function PATCH(request: NextRequest) {
             );
         }
 
-        const validStatuses = ['APPROVED', 'REJECTED'];
+        const validStatuses = ['PENDING', 'APPROVED', 'REJECTED'];
         if (!validStatuses.includes(status)) {
             return NextResponse.json(
-                { success: false, message: 'status must be APPROVED or REJECTED' },
+                { success: false, message: 'status must be PENDING, APPROVED, or REJECTED' },
                 { status: 400 }
             );
         }

@@ -79,9 +79,9 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Send confirmation email
+    // Send confirmation email via Resend
     try {
-      console.log('Attempting to send application received email to:', application.email);
+      console.log('Attempting to send applicant confirmation email via Resend to:', application.email);
       await sendApplicationReceivedEmail({
         email: application.email,
         firstname: application.firstname,
@@ -90,10 +90,10 @@ export async function POST(request: NextRequest) {
         admissionSession: application.admissionSession,
         applicationNumber: applicationNumber,
       });
-      console.log('Application received email process completed.');
+      console.log('Applicant confirmation email sent via Resend.');
     } catch (emailError) {
-      console.error('Failed to send application received email:', emailError);
-      // Continue execution, do not fail
+      console.error('Failed to send applicant confirmation email:', emailError);
+      // Continue execution, do not fail the application submission
     }
 
     return NextResponse.json({

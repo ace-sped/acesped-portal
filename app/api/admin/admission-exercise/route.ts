@@ -46,17 +46,50 @@ export async function GET(request: NextRequest) {
 
         const exercisesMap = new Map(exercises.map(e => [e.applicationNumber, e]));
 
-        // 3. Merge Data (include applicationId and status for approve/reject actions)
+        // Existing student records for these applications (migration state)
+        const students = await prisma.student.findMany({
+            where: {
+                applicationId: { in: applications.map((a) => a.id) },
+            },
+            select: {
+                id: true,
+                applicationId: true,
+                matricNumber: true,
+            },
+        });
+        const studentsByApplicationId = new Map(
+            students
+                .filter((s) => Boolean(s.applicationId))
+                .map((s) => [s.applicationId as string, s])
+        );
+
+        // 3. Merge Data (include applicationId, status, and migration state)
         const mergedResults = applications.map(app => {
             const existing = exercisesMap.get(app.applicationNumber!);
+            const student = studentsByApplicationId.get(app.id);
 
             const base = {
                 applicationId: app.id,
                 status: app.status,
+                migrated: Boolean(student),
+                studentId: student?.id ?? null,
+                matricNumber: student?.matricNumber ?? null,
             };
 
+            const applicantName = `${app.firstname || ''} ${app.surname || ''}`.trim();
+
             if (existing) {
-                return { ...existing, ...base };
+                return {
+                    ...existing,
+                    // Keep scores from exercise, but prefer live application identity fields for search/display
+                    name: applicantName || existing.name || '',
+                    gender: app.gender || existing.gender || '',
+                    program: app.programChoice || existing.program || '',
+                    level: app.programType || existing.level || '',
+                    academicYear: app.admissionSession || existing.academicYear || '',
+                    applicationNumber: app.applicationNumber || existing.applicationNumber,
+                    ...base,
+                };
             }
 
             // Create a "virtual" record for display
@@ -64,7 +97,7 @@ export async function GET(request: NextRequest) {
                 id: `virtual-${app.applicationNumber}`, // Temp ID for frontend key
                 academicYear: app.admissionSession || '-',
                 applicationNumber: app.applicationNumber!,
-                name: `${app.firstname} ${app.surname}`,
+                name: applicantName,
                 gender: app.gender,
                 program: app.programChoice,
                 level: app.programType,

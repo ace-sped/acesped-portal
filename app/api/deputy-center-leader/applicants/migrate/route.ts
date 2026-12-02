@@ -67,14 +67,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if acceptance fee has been paid
-    if (!application.acceptanceFeePaid) {
-      return NextResponse.json(
-        { success: false, message: 'Acceptance fee must be paid before migrating applicant to student' },
-        { status: 400 }
-      );
-    }
-
     // Check if student record already exists for this application
     const existingStudent = await prisma.student.findUnique({
       where: { applicationId: application.id },
@@ -297,7 +289,7 @@ export async function POST(request: NextRequest) {
 
     // Send welcome email with login details
     try {
-      const portalLink = `${request.nextUrl.origin}/login`; // Or specific student portal link if different
+      const portalLink = `${request.nextUrl.origin}/students/login`;
       await sendStudentWelcomeEmail({
         email: application.email,
         firstname: application.firstname,
@@ -307,7 +299,7 @@ export async function POST(request: NextRequest) {
         password: temporalPassword,
         portalLink,
       });
-      console.log('[Migrate] Welcome email sent to:', application.email);
+      console.log('[Migrate] Student confirmation email sent via Resend to:', application.email);
     } catch (emailError) {
       console.error('[Migrate] Failed to send welcome email:', emailError);
       // Don't fail the request if email fails, but log it

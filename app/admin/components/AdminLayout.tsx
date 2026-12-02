@@ -1,16 +1,18 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, Shield, Settings, FileText,
-  Activity, Database, LogOut, Menu, X, ChevronDown,
+  Activity, Database, LogOut, Menu, X, ChevronDown, ChevronRight,
   Bell, Search, User, UserPlus, BookOpen, GraduationCap, Newspaper, UserCircle, ClipboardList, Share, Youtube, Key, Mail
 } from 'lucide-react';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
+  noPageScroll?: boolean;
 }
 
 interface CurrentUser {
@@ -22,12 +24,34 @@ interface CurrentUser {
   role: string;
 }
 
-export default function AdminLayout({ children }: AdminLayoutProps) {
+type NavChild = {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+};
+
+type NavItem = {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children?: NavChild[];
+};
+
+export default function AdminLayout({ children, noPageScroll = false }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const [openFlyout, setOpenFlyout] = useState<string | null>(null);
+  const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
+  const [mounted, setMounted] = useState(false);
+  const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
+  const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pathname = usePathname();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Handle window resize
   useEffect(() => {
@@ -87,20 +111,34 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     return currentUser.email.split('@')[0];
   };
 
-  const navigation = [
+  const navigation: NavItem[] = [
     { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+    {
+      name: 'Administration',
+      href: '/admin/users',
+      icon: Shield,
+      children: [
+        { name: 'Users', href: '/admin/users', icon: Users },
+        { name: 'Manage Team', href: '/admin/team', icon: UserCircle },
+        { name: 'Lecturers', href: '/admin/lecturers', icon: Users },
+      ],
+    },
+    {
+      name: 'Admissions',
+      href: '/admin/applicants',
+      icon: ClipboardList,
+      children: [
+        { name: 'Applicants', href: '/admin/applicants', icon: UserPlus },
+        { name: 'IVET Applicants', href: '/admin/skill-applicants', icon: ClipboardList },
+        { name: 'Admission Exercise', href: '/admin/admission-exercise', icon: FileText },
+      ],
+    },
     { name: 'Profile', href: '/admin/profile', icon: User },
-    { name: 'User Management', href: '/admin/users', icon: Users },
-    { name: 'Lecturer Management', href: '/admin/lecturers', icon: Users },
-    { name: 'Applicants', href: '/admin/applicants', icon: UserPlus },
-    { name: 'IVET Applicants', href: '/admin/skill-applicants', icon: ClipboardList },
-    { name: 'Admission Exercise', href: '/admin/admission-exercise', icon: FileText },
     { name: 'Manage Services', href: '/admin/services', icon: BookOpen },
     { name: 'Manage Courses', href: '/admin/courses', icon: BookOpen },
     { name: 'Manage Programs', href: '/admin/programs', icon: GraduationCap },
     { name: 'Manage News', href: '/admin/news', icon: Newspaper },
     { name: 'Manage Youtube', href: '/admin/youtube', icon: Youtube },
-    { name: 'Manage Team', href: '/admin/team', icon: UserCircle },
     { name: 'Manage Roles', href: '/admin/roles', icon: Shield },
     { name: 'Manage Email Messages', href: '/admin/email-messages', icon: Mail },
     { name: 'Access Codes', href: '/admin/access-codes', icon: Key },
@@ -111,8 +149,40 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     { name: 'Database', href: '/admin/database', icon: Database },
   ];
 
+  const clearFlyoutClose = () => {
+    if (flyoutCloseTimeout.current) {
+      clearTimeout(flyoutCloseTimeout.current);
+      flyoutCloseTimeout.current = null;
+    }
+  };
+
+  const openNavFlyout = (name: string) => {
+    clearFlyoutClose();
+    const el = flyoutItemRefs.current[name];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      setFlyoutPos({ top: rect.top, left: rect.right + 4 });
+    }
+    setOpenFlyout(name);
+  };
+
+  const scheduleCloseNavFlyout = () => {
+    clearFlyoutClose();
+    flyoutCloseTimeout.current = setTimeout(() => {
+      setOpenFlyout(null);
+    }, 150);
+  };
+
+  useEffect(() => {
+    return () => clearFlyoutClose();
+  }, []);
+
+  useEffect(() => {
+    setOpenFlyout(null);
+  }, [pathname]);
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className={`${noPageScroll ? 'h-screen overflow-hidden' : 'min-h-screen'} bg-gray-50 dark:bg-gray-900`}>
       {/* Mobile Sidebar Backdrop */}
       {isMobile && sidebarOpen && (
         <div
@@ -155,7 +225,78 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
             <ul className="space-y-2">
               {navigation.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href;
+                const hasChildren = Boolean(item.children?.length);
+                const isChildActive = item.children?.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`)) ?? false;
+                const isActive = hasChildren
+                  ? isChildActive
+                  : pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
+
+                if (hasChildren) {
+                  const isFlyoutOpen = openFlyout === item.name;
+                  return (
+                    <li
+                      key={item.name}
+                      ref={(el) => {
+                        flyoutItemRefs.current[item.name] = el;
+                      }}
+                      className="relative"
+                      onMouseEnter={() => openNavFlyout(item.name)}
+                      onMouseLeave={scheduleCloseNavFlyout}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openNavFlyout(item.name)}
+                        className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${isActive
+                          ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
+                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                          }`}
+                        aria-expanded={isFlyoutOpen}
+                        aria-haspopup="menu"
+                      >
+                        <span className="flex items-center">
+                          <Icon className="h-5 w-5 mr-3 shrink-0" />
+                          <span className="font-medium">{item.name}</span>
+                        </span>
+                        <ChevronRight className={`h-4 w-4 transition-transform ${isFlyoutOpen ? 'translate-x-0.5' : ''}`} />
+                      </button>
+
+                      {mounted && isFlyoutOpen && createPortal(
+                        <div
+                          className="fixed z-50 w-56 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl py-2"
+                          style={{ left: flyoutPos.left, top: flyoutPos.top }}
+                          onMouseEnter={() => openNavFlyout(item.name)}
+                          onMouseLeave={scheduleCloseNavFlyout}
+                          role="menu"
+                        >
+                          {item.children!.map((child) => {
+                            const ChildIcon = child.icon;
+                            const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
+                            return (
+                              <Link
+                                key={child.name}
+                                href={child.href}
+                                role="menuitem"
+                                onClick={() => {
+                                  setOpenFlyout(null);
+                                  if (isMobile) setSidebarOpen(false);
+                                }}
+                                className={`flex items-center px-4 py-2.5 text-sm transition-colors ${childActive
+                                  ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
+                                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                                  }`}
+                              >
+                                <ChildIcon className="h-4 w-4 mr-3 shrink-0" />
+                                <span className="font-medium">{child.name}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>,
+                        document.body
+                      )}
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={item.name}>
                     <Link
@@ -223,10 +364,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       {/* Main Content */}
       <div
         className={`min-w-0 max-w-full overflow-x-hidden transition-all duration-300 ${sidebarOpen && !isMobile ? 'ml-64' : 'ml-0'
-          }`}
+          } ${noPageScroll ? 'h-screen flex flex-col' : ''}`}
       >
         {/* Top Bar */}
-        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-30">
+        <header className={`bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 z-30 ${noPageScroll ? 'shrink-0' : 'sticky top-0'}`}>
           <div className="flex items-center justify-between px-4 sm:px-8 py-4">
             <div className="flex items-center flex-1">
               <button
@@ -274,7 +415,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="min-h-screen min-w-0 max-w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 pb-12">
+        <main
+          className={`min-w-0 max-w-full px-4 sm:px-6 lg:px-8 xl:px-10 ${
+            noPageScroll
+              ? 'flex-1 min-h-0 overflow-hidden py-3'
+              : 'min-h-screen py-6 sm:py-8 pb-12'
+          }`}
+        >
           {children}
         </main>
       </div>

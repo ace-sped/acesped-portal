@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { uploadBase64 } from '@/lib/storage';
+import { sendSkillApplicationReceivedEmail } from '@/lib/email';
 
 export async function POST(request: NextRequest) {
   try {
@@ -114,6 +115,20 @@ export async function POST(request: NextRequest) {
     // Log payment reference if provided
     if (data.paymentReference) {
       console.log(`Skill application ${application.applicationNumber} submitted with payment reference: ${data.paymentReference}`);
+    }
+
+    // Send confirmation email via Resend
+    try {
+      await sendSkillApplicationReceivedEmail({
+        email: application.email,
+        firstname: application.firstname,
+        surname: application.surname,
+        technicalInterest: application.technicalInterest,
+        applicationNumber: application.applicationNumber,
+      });
+      console.log('Skill application confirmation email sent to:', application.email);
+    } catch (emailError) {
+      console.error('Failed to send skill application confirmation email:', emailError);
     }
 
     return NextResponse.json({

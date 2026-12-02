@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import DeputyCenterLeaderLayout from '../components/DeputyCenterLeaderLayout';
-import { FileText, Search, Check, X } from 'lucide-react';
+import { FileText, Search, UserPlus } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
 /** Minimum total score required to allow approving an applicant. */
@@ -12,6 +12,9 @@ interface AdmissionExercise {
     id: string;
     applicationId?: string;
     status?: string;
+    migrated?: boolean;
+    studentId?: string | null;
+    matricNumber?: string | null;
     academicYear: string;
     applicationNumber: string;
     name: string;
@@ -33,6 +36,7 @@ export default function AdmissionExerciseDeputy() {
     const [searchTerm, setSearchTerm] = useState('');
     const [savingId, setSavingId] = useState<string | null>(null);
     const [actioningId, setActioningId] = useState<string | null>(null);
+    const [migratingId, setMigratingId] = useState<string | null>(null);
 
     useEffect(() => {
         fetchExercises();
@@ -107,7 +111,10 @@ export default function AdmissionExerciseDeputy() {
         }
     };
 
-    const setApplicationStatus = async (applicationNumber: string, status: 'APPROVED' | 'REJECTED') => {
+    const setApplicationStatus = async (
+        applicationNumber: string,
+        status: 'PENDING' | 'APPROVED' | 'REJECTED'
+    ) => {
         try {
             setActioningId(applicationNumber);
             const response = await fetch('/api/deputy-center-leader/admission-exercise/status', {
@@ -117,23 +124,111 @@ export default function AdmissionExerciseDeputy() {
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || 'Failed to update status');
-            toast.success(status === 'APPROVED' ? 'Application approved' : 'Application rejected');
+            toast.success(
+                status === 'APPROVED'
+                    ? 'Application approved'
+                    : status === 'REJECTED'
+                      ? 'Application dis-approved'
+                      : 'Decision reset to default'
+            );
             setExercises(prev => prev.map(ex =>
                 ex.applicationNumber === applicationNumber ? { ...ex, status } : ex
             ));
         } catch (error) {
             console.error('Status update error:', error);
             toast.error(error instanceof Error ? error.message : 'Failed to update status');
+            await fetchExercises();
         } finally {
             setActioningId(null);
         }
     };
 
-    const filteredExercises = exercises.filter(ex =>
-        ex.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        ex.applicationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        ex.program.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const decisionValue = (status?: string) =>
+        status === 'APPROVED' || status === 'REJECTED' ? status : 'PENDING';
+
+    const handleDecisionChange = (exercise: AdmissionExercise, value: string) => {
+        if (value !== 'PENDING' && value !== 'APPROVED' && value !== 'REJECTED') return;
+        if (value === decisionValue(exercise.status)) return;
+        if (value === 'APPROVED' && exercise.total < MIN_SCORE_TO_APPROVE) {
+            toast.error(`Minimum score of ${MIN_SCORE_TO_APPROVE} required to approve`);
+            return;
+        }
+        if ((value === 'REJECTED' || value === 'PENDING') && exercise.migrated) {
+            toast.error('Cannot change decision for an applicant who has already been migrated');
+            return;
+        }
+        void setApplicationStatus(exercise.applicationNumber, value);
+    };
+
+    const migrateToStudent = async (exercise: AdmissionExercise) => {
+        if (!exercise.applicationId) {
+            toast.error('Missing application ID for this applicant');
+            return;
+        }
+        if (exercise.status !== 'APPROVED') {
+            toast.error('Approve the applicant before migrating to student');
+            return;
+        }
+        if (exercise.migrated) {
+            toast.error('This applicant has already been migrated');
+            return;
+        }
+
+        try {
+            setMigratingId(exercise.applicationNumber);
+            const response = await fetch('/api/deputy-center-leader/applicants/migrate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ applicationId: exercise.applicationId }),
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || 'Failed to migrate applicant to student');
+            }
+
+            setExercises((prev) =>
+                prev.map((ex) =>
+                    ex.applicationNumber === exercise.applicationNumber
+                        ? {
+                            ...ex,
+                            migrated: true,
+                            studentId: data.student?.id ?? null,
+                            matricNumber: data.student?.matricNumber ?? null,
+                          }
+                        : ex
+                )
+            );
+
+            toast.success(
+                `Migrated successfully${data.student?.matricNumber ? ` (${data.student.matricNumber})` : ''}. Confirmation email sent.`
+            );
+        } catch (error) {
+            console.error('Migrate error:', error);
+            toast.error(error instanceof Error ? error.message : 'Failed to migrate applicant');
+        } finally {
+            setMigratingId(null);
+        }
+    };
+
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const filteredExercises = !normalizedSearch
+        ? exercises
+        : exercises.filter((ex) => {
+            const name = (ex.name || '').toLowerCase();
+            const applicationNumber = (ex.applicationNumber || '').toLowerCase();
+            const program = (ex.program || '').toLowerCase();
+            const level = (ex.level || '').toLowerCase();
+            const gender = (ex.gender || '').toLowerCase();
+            const matricNumber = (ex.matricNumber || '').toLowerCase();
+            return (
+                name.includes(normalizedSearch) ||
+                applicationNumber.includes(normalizedSearch) ||
+                program.includes(normalizedSearch) ||
+                level.includes(normalizedSearch) ||
+                gender.includes(normalizedSearch) ||
+                matricNumber.includes(normalizedSearch)
+            );
+        });
 
     return (
         <DeputyCenterLeaderLayout noPageScroll>
@@ -237,18 +332,22 @@ export default function AdmissionExerciseDeputy() {
                                                 </span>
                                             </td>
 
-                                            {['testScore', 'comportment', 'answer', 'proposal'].map((field) => (
+                                            {(['testScore', 'comportment', 'answer', 'proposal'] as const).map((field) => {
+                                                const scoreValue = exercise[field];
+                                                return (
                                                 <td key={field} className="px-2 py-4">
                                                     <input
                                                         type="number"
                                                         min="0"
-                                                        value={exercise[field as keyof AdmissionExercise]}
-                                                        onChange={(e) => handleScoreChange(exercise.id, field as keyof AdmissionExercise, e.target.value)}
+                                                        placeholder="0"
+                                                        value={scoreValue === 0 ? '' : scoreValue}
+                                                        onChange={(e) => handleScoreChange(exercise.id, field, e.target.value)}
                                                         onBlur={() => saveScore(exercise)}
-                                                        className="w-16 h-8 text-center text-sm border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all"
+                                                        className="w-16 h-8 text-center text-sm border border-gray-200 dark:border-gray-600 rounded bg-white dark:bg-gray-800 placeholder:text-gray-400 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                                     />
                                                 </td>
-                                            ))}
+                                                );
+                                            })}
 
                                             <td className="px-6 py-4 text-center">
                                                 <div className="flex items-center justify-center gap-2">
@@ -261,29 +360,58 @@ export default function AdmissionExerciseDeputy() {
                                                 </div>
                                             </td>
                                             <td className="px-6 py-4">
-                                                <div className="flex items-center justify-center gap-2">
-                                                    {actioningId === exercise.applicationNumber ? (
+                                                <div className="flex flex-nowrap items-center justify-center gap-1.5 whitespace-nowrap">
+                                                    {actioningId === exercise.applicationNumber || migratingId === exercise.applicationNumber ? (
                                                         <div className="h-8 w-8 rounded-full border-2 border-purple-500 border-t-transparent animate-spin" />
                                                     ) : (
                                                         <>
+                                                            <select
+                                                                value={decisionValue(exercise.status)}
+                                                                onChange={(e) => handleDecisionChange(exercise, e.target.value)}
+                                                                disabled={Boolean(exercise.migrated)}
+                                                                title={
+                                                                    exercise.migrated
+                                                                        ? 'Decision locked after migration'
+                                                                        : exercise.total < MIN_SCORE_TO_APPROVE
+                                                                          ? `Minimum score of ${MIN_SCORE_TO_APPROVE} required to approve`
+                                                                          : undefined
+                                                                }
+                                                                className={`h-8 min-w-[8.5rem] px-2 text-xs rounded-lg border focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50 disabled:cursor-not-allowed ${
+                                                                    exercise.status === 'APPROVED'
+                                                                        ? 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800'
+                                                                        : exercise.status === 'REJECTED'
+                                                                          ? 'bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800'
+                                                                          : 'bg-white text-gray-700 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600'
+                                                                }`}
+                                                            >
+                                                                <option value="PENDING">Default</option>
+                                                                <option
+                                                                    value="APPROVED"
+                                                                    disabled={exercise.total < MIN_SCORE_TO_APPROVE}
+                                                                >
+                                                                    Approve
+                                                                </option>
+                                                                <option value="REJECTED">Dis-Approve</option>
+                                                            </select>
                                                             <button
                                                                 type="button"
-                                                                onClick={() => setApplicationStatus(exercise.applicationNumber, 'APPROVED')}
-                                                                disabled={exercise.status === 'APPROVED' || exercise.total < MIN_SCORE_TO_APPROVE}
-                                                                title={exercise.total < MIN_SCORE_TO_APPROVE ? `Minimum score of ${MIN_SCORE_TO_APPROVE} required to approve` : undefined}
-                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                                onClick={() => void migrateToStudent(exercise)}
+                                                                disabled={
+                                                                    exercise.status !== 'APPROVED' ||
+                                                                    Boolean(exercise.migrated) ||
+                                                                    !exercise.applicationId
+                                                                }
+                                                                title={
+                                                                    exercise.migrated
+                                                                        ? `Already migrated${exercise.matricNumber ? ` (${exercise.matricNumber})` : ''}`
+                                                                        : exercise.status !== 'APPROVED'
+                                                                          ? 'Approve the applicant before migrating'
+                                                                          : 'Migrate applicant to student and send confirmation email'
+                                                                }
+                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                                             >
-                                                                <Check className="h-3.5 w-3.5" />
-                                                                Approve
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setApplicationStatus(exercise.applicationNumber, 'REJECTED')}
-                                                                disabled={exercise.status === 'REJECTED'}
-                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                                                            >
-                                                                <X className="h-3.5 w-3.5" />
-                                                                Reject
+                                                                <UserPlus className="h-3.5 w-3.5" />
+                                                                {exercise.migrated ? 'Migrated' : 'Migrate to Student'}
                                                             </button>
                                                         </>
                                                     )}

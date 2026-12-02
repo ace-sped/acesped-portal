@@ -54,7 +54,9 @@ interface AdmissionEmailParams {
 }
 
 export async function sendAdmissionApprovedEmail(params: AdmissionEmailParams) {
-  if (!getResend()) return;
+  if (!getResend()) {
+    throw new Error('RESEND_API_KEY is not set');
+  }
 
   const subject = 'ACE-SPED Admission Offer & Acceptance Fee Payment';
   const greetingName = params.firstname || params.email;
@@ -92,17 +94,13 @@ export async function sendAdmissionApprovedEmail(params: AdmissionEmailParams) {
 
   const html = `<div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6;">${htmlContent}</div>`;
 
-  try {
-    await sendResendEmail({
-      from: getEmailFrom(),
-      to: params.email,
-      subject,
-      html,
-      logLabel: 'Admission approval email',
-    });
-  } catch (error) {
-    console.error('Failed to send admission approval email', error);
-  }
+  await sendResendEmail({
+    from: getEmailFrom(),
+    to: params.email,
+    subject,
+    html,
+    logLabel: 'Admission approval email',
+  });
 }
 
 interface ApplicationReceivedEmailParams {
@@ -228,7 +226,9 @@ interface StudentWelcomeEmailParams {
 }
 
 export async function sendStudentWelcomeEmail(params: StudentWelcomeEmailParams) {
-  if (!getResend()) return;
+  if (!getResend()) {
+    throw new Error('RESEND_API_KEY is not set');
+  }
 
   const subject = 'Welcome to ACE-SPED - Student Portal Login Details';
   const greetingName = params.firstname || params.email;
@@ -263,15 +263,92 @@ export async function sendStudentWelcomeEmail(params: StudentWelcomeEmailParams)
 
   const html = `<div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6;">${htmlContent}</div>`;
 
-  try {
-    await sendResendEmail({
-      from: getEmailFrom(),
-      to: params.email,
-      subject,
-      html,
-      logLabel: 'Student welcome email',
-    });
-  } catch (error) {
-    console.error('Failed to send student welcome email', error);
+  await sendResendEmail({
+    from: getEmailFrom(),
+    to: params.email,
+    subject,
+    html,
+    logLabel: 'Student welcome email',
+  });
+}
+
+interface SkillApplicationReceivedEmailParams {
+  email: string;
+  firstname: string;
+  surname: string;
+  technicalInterest: string;
+  applicationNumber: string;
+}
+
+export async function sendSkillApplicationReceivedEmail(params: SkillApplicationReceivedEmailParams) {
+  if (!getResend()) {
+    throw new Error('RESEND_API_KEY is not set');
   }
+
+  const subject = 'IVET Application Received - ACE-SPED';
+  const greetingName = params.firstname || params.email;
+
+  const lines: string[] = [];
+  lines.push(`Dear ${greetingName},`);
+  lines.push('');
+  lines.push('Thank you for applying to the ACE-SPED Innovation, Vocational & Entrepreneurship Training (IVET) programme.');
+  lines.push('');
+  lines.push('We have successfully received your application with the following details:');
+  lines.push(`- Technical Interest: ${params.technicalInterest}`);
+  lines.push(`- Application Number: ${params.applicationNumber}`);
+  lines.push('');
+  lines.push('Our team will review your application and contact you with the next steps.');
+  lines.push('');
+  lines.push('Best regards,');
+  lines.push('ACE-SPED Admissions Office');
+
+  const text = lines.join('\n');
+  const htmlContent = text.replace(/\n/g, '<br/>');
+  const html = `<div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6;">${htmlContent}</div>`;
+
+  await sendResendEmail({
+    from: getEmailFrom(),
+    to: params.email,
+    subject,
+    html,
+    logLabel: 'Skill application received email',
+  });
+}
+
+interface StudentPasswordResetEmailParams {
+  email: string;
+  firstname?: string | null;
+  resetLink: string;
+}
+
+export async function sendStudentPasswordResetEmail(params: StudentPasswordResetEmailParams) {
+  if (!getResend()) {
+    throw new Error('RESEND_API_KEY is not set');
+  }
+
+  const greetingName = params.firstname || 'Student';
+  const html = `
+    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2>Password Reset Request</h2>
+      <p>Hello ${greetingName},</p>
+      <p>We received a request to reset your password for the ACE-SPED Student Portal.</p>
+      <p>Click the link below to reset your password. This link acts as a one-time use key and is valid for 1 hour.</p>
+      <p style="margin: 20px 0;">
+        <a href="${params.resetLink}" style="background-color: #10B981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">
+          Reset Password
+        </a>
+      </p>
+      <p style="color: #666; font-size: 14px;">If you didn't request this, you can safely ignore this email.</p>
+      <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
+      <p style="color: #999; font-size: 12px;">ACE-SPED ICT Unit</p>
+    </div>
+  `;
+
+  await sendResendEmail({
+    from: getEmailFrom(),
+    to: params.email,
+    subject: 'Password Reset Request - ACE-SPED Student Portal',
+    html,
+    logLabel: 'Student password reset email',
+  });
 }

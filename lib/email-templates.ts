@@ -5,6 +5,7 @@
 
 export type EmailTemplateId =
   | 'application-received'
+  | 'skill-application-received'
   | 'admission-approved'
   | 'admission-exercise-invite'
   | 'student-welcome'
@@ -50,6 +51,29 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
       'Your application will now be reviewed by our admissions committee. You will be invited to the admission exercise via email once a date for the exercise has been determined.',
       '',
       'Please log in to the Applicant Portal to complete your application fee payment if required.',
+      '',
+      'Best regards,',
+      'ACE-SPED Admissions Office',
+    ].join('\n'),
+  },
+  {
+    id: 'skill-application-received',
+    name: 'IVET / Skill Application Received',
+    subject: 'IVET Application Received - ACE-SPED',
+    fromDefault: 'ACE-SPED Admissions <admissions@acespedunn.edu.ng>',
+    trigger: 'Sent automatically when an IVET/skill application is submitted successfully.',
+    source: 'lib/email.ts → sendSkillApplicationReceivedEmail',
+    variables: ['firstname', 'email', 'technicalInterest', 'applicationNumber'],
+    previewBody: [
+      'Dear {{firstname}},',
+      '',
+      'Thank you for applying to the ACE-SPED Innovation, Vocational & Entrepreneurship Training (IVET) programme.',
+      '',
+      'We have successfully received your application with the following details:',
+      '- Technical Interest: {{technicalInterest}}',
+      '- Application Number: {{applicationNumber}}',
+      '',
+      'Our team will review your application and contact you with the next steps.',
       '',
       'Best regards,',
       'ACE-SPED Admissions Office',
@@ -168,7 +192,7 @@ export const EMAIL_TEMPLATES: EmailTemplate[] = [
     fromDefault: 'ACE-SPED ICT <onboarding@resend.dev>',
     trigger:
       'Sent automatically when a student requests a password reset from the student portal.',
-    source: 'app/api/students/forgot-password/route.ts',
+    source: 'lib/email.ts → sendStudentPasswordResetEmail',
     variables: ['firstname', 'email', 'resetLink'],
     previewBody: [
       'Password Reset Request',

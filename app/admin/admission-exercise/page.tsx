@@ -1,12 +1,17 @@
 "use client"
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import AdminLayout from '../components/AdminLayout';
-import { FileText, Search, Download, Filter, Save, AlertCircle, Check } from 'lucide-react';
+import { FileText, Search, Check, X } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+
+/** Minimum total score required to allow approving an applicant. */
+const MIN_SCORE_TO_APPROVE = 50;
 
 interface AdmissionExercise {
     id: string;
+    applicationId?: string;
+    status?: string;
     academicYear: string;
     applicationNumber: string;
     name: string;
@@ -27,6 +32,7 @@ export default function AdmissionExerciseAdmin() {
     const [selectedYear, setSelectedYear] = useState('ALL');
     const [searchTerm, setSearchTerm] = useState('');
     const [savingId, setSavingId] = useState<string | null>(null);
+    const [actioningId, setActioningId] = useState<string | null>(null);
 
     useEffect(() => {
         fetchExercises();
@@ -60,7 +66,6 @@ export default function AdmissionExerciseAdmin() {
         setExercises(prev => prev.map(ex => {
             if (ex.id === id) {
                 const updated = { ...ex, [field]: numValue };
-                // Auto-calculate total
                 updated.total = (
                     (field === 'testScore' ? numValue : ex.testScore) +
                     (field === 'comportment' ? numValue : ex.comportment) +
@@ -80,12 +85,11 @@ export default function AdmissionExerciseAdmin() {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    applicationNumber: exercise.applicationNumber, // Use applicationNumber as key
+                    applicationNumber: exercise.applicationNumber,
                     testScore: exercise.testScore,
                     comportment: exercise.comportment,
                     answer: exercise.answer,
                     proposal: exercise.proposal,
-                    // Send all details in case we need to create the record
                     name: exercise.name,
                     gender: exercise.gender,
                     program: exercise.program,
@@ -95,9 +99,6 @@ export default function AdmissionExerciseAdmin() {
             });
 
             if (!response.ok) throw new Error('Failed to update');
-
-            // Optional: Show subtle success indicator?
-            // For now, removing saving state is enough feedback along with the maintained input value
         } catch (error) {
             console.error('Update error:', error);
             toast.error('Failed to save score');
@@ -106,46 +107,76 @@ export default function AdmissionExerciseAdmin() {
         }
     };
 
-    const filteredExercises = exercises.filter(ex =>
-        ex.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        ex.applicationNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        ex.program.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const setApplicationStatus = async (applicationNumber: string, status: 'APPROVED' | 'REJECTED') => {
+        try {
+            setActioningId(applicationNumber);
+            const response = await fetch('/api/admin/admission-exercise/status', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ applicationNumber, status }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Failed to update status');
+            toast.success(status === 'APPROVED' ? 'Application approved' : 'Application rejected');
+            setExercises(prev => prev.map(ex =>
+                ex.applicationNumber === applicationNumber ? { ...ex, status } : ex
+            ));
+        } catch (error) {
+            console.error('Status update error:', error);
+            toast.error(error instanceof Error ? error.message : 'Failed to update status');
+        } finally {
+            setActioningId(null);
+        }
+    };
+
+    const normalizedSearch = searchTerm.trim().toLowerCase();
+    const filteredExercises = !normalizedSearch
+        ? exercises
+        : exercises.filter((ex) => {
+            const name = (ex.name || '').toLowerCase();
+            const applicationNumber = (ex.applicationNumber || '').toLowerCase();
+            const program = (ex.program || '').toLowerCase();
+            return (
+                name.includes(normalizedSearch) ||
+                applicationNumber.includes(normalizedSearch) ||
+                program.includes(normalizedSearch)
+            );
+        });
 
     return (
-        <AdminLayout>
-            <div className="p-6">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                            <FileText className="h-6 w-6 text-green-600 dark:text-green-400" />
+        <AdminLayout noPageScroll>
+            <div className="flex flex-col h-full min-h-0">
+                <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center mb-3 gap-2">
+                    <div className="flex items-center gap-2">
+                        <div className="p-1.5 bg-green-100 dark:bg-green-900/30 rounded-md">
+                            <FileText className="h-4 w-4 text-green-600 dark:text-green-400" />
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                                Admission Exercise Management
+                            <h1 className="text-lg font-bold text-gray-900 dark:text-white leading-tight">
+                                Admission Exercise
                             </h1>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">
-                                Manage grading and results for admission candidates
+                            <p className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
+                                Grade and review admission candidates
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3 w-full md:w-auto">
-                        <div className="relative flex-1 md:w-64">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <div className="flex items-center gap-2 w-full md:w-auto">
+                        <div className="relative flex-1 md:w-56">
+                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
                             <input
                                 type="text"
                                 placeholder="Search name, S/N, program..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+                                className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-xs"
                             />
                         </div>
 
                         <select
                             value={selectedYear}
                             onChange={(e) => setSelectedYear(e.target.value)}
-                            className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+                            className="px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-xs"
                         >
                             <option value="ALL">All Sessions</option>
                             {years.map(year => (
@@ -155,7 +186,7 @@ export default function AdmissionExerciseAdmin() {
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                <div className="flex-1 min-h-0 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     {loading ? (
                         <div className="p-12 text-center">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto mb-4"></div>
@@ -172,7 +203,7 @@ export default function AdmissionExerciseAdmin() {
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="h-full overflow-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
@@ -186,6 +217,7 @@ export default function AdmissionExerciseAdmin() {
                                         <th className="px-4 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center w-24">Answer</th>
                                         <th className="px-4 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center w-24">Proposal</th>
                                         <th className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Total</th>
+                                        <th className="px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider text-center">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
@@ -213,7 +245,6 @@ export default function AdmissionExerciseAdmin() {
                                                 </span>
                                             </td>
 
-                                            {/* Editable Score Cells */}
                                             {['testScore', 'comportment', 'answer', 'proposal'].map((field) => (
                                                 <td key={field} className="px-2 py-4">
                                                     <input
@@ -234,6 +265,35 @@ export default function AdmissionExerciseAdmin() {
                                                     </span>
                                                     {savingId === exercise.id && (
                                                         <div className="h-3 w-3 rounded-full border-2 border-green-500 border-t-transparent animate-spin"></div>
+                                                    )}
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center justify-center gap-2">
+                                                    {actioningId === exercise.applicationNumber ? (
+                                                        <div className="h-8 w-8 rounded-full border-2 border-green-500 border-t-transparent animate-spin" />
+                                                    ) : (
+                                                        <>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setApplicationStatus(exercise.applicationNumber, 'APPROVED')}
+                                                                disabled={exercise.status === 'APPROVED' || exercise.total < MIN_SCORE_TO_APPROVE}
+                                                                title={exercise.total < MIN_SCORE_TO_APPROVE ? `Minimum score of ${MIN_SCORE_TO_APPROVE} required to approve` : undefined}
+                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                            >
+                                                                <Check className="h-3.5 w-3.5" />
+                                                                Approve
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setApplicationStatus(exercise.applicationNumber, 'REJECTED')}
+                                                                disabled={exercise.status === 'REJECTED'}
+                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                            >
+                                                                <X className="h-3.5 w-3.5" />
+                                                                Reject
+                                                            </button>
+                                                        </>
                                                     )}
                                                 </div>
                                             </td>

@@ -115,6 +115,7 @@ export async function GET(request: NextRequest) {
                 where,
                 select: {
                     id: true,
+                    applicationId: true,
                     matricNumber: true,
                     registrationNumber: true,
                     status: true,
@@ -128,6 +129,7 @@ export async function GET(request: NextRequest) {
                     },
                     application: {
                         select: {
+                            id: true,
                             applicationNumber: true,
                             email: true,
                             firstname: true,
@@ -158,6 +160,8 @@ export async function GET(request: NextRequest) {
 
         const formattedStudents = students.map(student => ({
             id: student.id,
+            applicationId: student.applicationId || student.application?.id || null,
+            isMigrated: Boolean(student.applicationId || student.application?.id),
             matricNumber: student.matricNumber,
             registrationNumber: student.registrationNumber || null,
             firstname: student.personalInfo?.firstname || student.application?.firstname || '',

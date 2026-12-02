@@ -389,11 +389,8 @@ export default function DeputyCenterLeaderApplicantsPage() {
       return;
     }
 
-    // Check if acceptance fee has been paid
-    if (!selectedApplication.acceptanceFeePaid) {
-      alert(
-        'Cannot migrate applicant to student. Acceptance fee has not been paid.\n\nPlease ensure the applicant has paid their acceptance fee before migration.'
-      );
+    if (selectedApplication.status !== 'APPROVED') {
+      alert('Applicant must be approved from Admission Exercise before migration.');
       return;
     }
 
@@ -478,10 +475,6 @@ export default function DeputyCenterLeaderApplicantsPage() {
           setStudentInfoToShow(null);
           setShowStudentInfoModal(true);
         }
-      } else if (errorMessage.includes('acceptance fee') || errorMessage.includes('Acceptance fee')) {
-        alert(
-          'Cannot migrate applicant to student.\n\nAcceptance fee has not been paid. Please ensure the applicant has paid their acceptance fee before migration.'
-        );
       } else {
         alert(errorMessage);
       }
@@ -1089,24 +1082,31 @@ export default function DeputyCenterLeaderApplicantsPage() {
                     ) : null}
                   </div>
                   <div className="mt-4">
-                    <button
-                      type="button"
-                      onClick={handleInviteForAdmissionExercise}
-                      disabled={sendingInvite}
-                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-purple-500 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                      {sendingInvite ? (
-                        <>
-                          <span className="h-4 w-4 rounded-full border-2 border-purple-500 border-t-transparent animate-spin" />
-                          Sending…
-                        </>
-                      ) : (
-                        <>
-                          <FileText className="h-4 w-4" />
-                          Invite for Admission Exercise
-                        </>
-                      )}
-                    </button>
+                    {selectedApplication.status === 'APPROVED' ? (
+                      <span className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-green-500 text-green-800 dark:text-green-300 bg-green-50 dark:bg-green-900/20">
+                        <CheckCircle className="h-4 w-4" />
+                        Approved
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleInviteForAdmissionExercise}
+                        disabled={sendingInvite || selectedApplication.status === 'REJECTED'}
+                        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-purple-500 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      >
+                        {sendingInvite ? (
+                          <>
+                            <span className="h-4 w-4 rounded-full border-2 border-purple-500 border-t-transparent animate-spin" />
+                            Sending…
+                          </>
+                        ) : (
+                          <>
+                            <FileText className="h-4 w-4" />
+                            Invite for Admission Exercise
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1167,8 +1167,7 @@ export default function DeputyCenterLeaderApplicantsPage() {
                             disabled={
                               migrating ||
                               !!selectedApplication.student ||
-                              selectedApplication.status !== 'APPROVED' ||
-                              !selectedApplication.acceptanceFeePaid
+                              selectedApplication.status !== 'APPROVED'
                             }
                             className="ml-4 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
                           >
@@ -1178,17 +1177,17 @@ export default function DeputyCenterLeaderApplicantsPage() {
                         </div>
                         {selectedApplication.status !== 'APPROVED' && (
                           <p className="mt-2 text-xs text-blue-600 dark:text-blue-400">
-                            Note: Applicant must be approved before migration.
+                            Note: Applicant must be approved from Admission Exercise before migration.
+                          </p>
+                        )}
+                        {selectedApplication.status === 'APPROVED' && !selectedApplication.student && (
+                          <p className="mt-2 text-xs text-green-600 dark:text-green-400 font-medium">
+                            ✓ Approved — ready to migrate to student.
                           </p>
                         )}
                         {selectedApplication.student && (
                           <p className="mt-2 text-xs text-blue-600 dark:text-blue-400 font-medium">
                             ✓ This applicant has already been migrated to a student.
-                          </p>
-                        )}
-                        {selectedApplication.status === 'APPROVED' && !selectedApplication.acceptanceFeePaid && !selectedApplication.student && (
-                          <p className="mt-2 text-xs text-red-600 dark:text-red-400 font-medium">
-                            ⚠️ Acceptance fee must be paid before migration.
                           </p>
                         )}
                       </div>

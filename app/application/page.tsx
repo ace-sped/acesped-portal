@@ -1350,19 +1350,6 @@ export default function ApplicationPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="col-span-1">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Surname *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formData.surname}
-                  onChange={(e) => setFormData({ ...formData, surname: e.target.value })}
-                  className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 dark:text-white"
-                  placeholder="Doe"
-                />
-              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   First Name *
@@ -1374,6 +1361,19 @@ export default function ApplicationPage() {
                   onChange={(e) => setFormData({ ...formData, firstname: e.target.value })}
                   className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 dark:text-white"
                   placeholder="John"
+                />
+              </div>
+              <div className="col-span-1">
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Surname *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={formData.surname}
+                  onChange={(e) => setFormData({ ...formData, surname: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 dark:text-white"
+                  placeholder="Doe"
                 />
               </div>
               <div>
@@ -2356,8 +2356,8 @@ export default function ApplicationPage() {
               ['Requirements accepted', acceptedRequirements ? 'Yes' : 'No'],
             ])}
             {renderReviewSection('Personal Information', 'personal', [
-              ['Surname', formData.surname],
               ['First name', formData.firstname],
+              ['Surname', formData.surname],
               ['Middle name', formData.middlename],
               ['Maiden name', formData.maidenName],
               ['Email', formData.email],
