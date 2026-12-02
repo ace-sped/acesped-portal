@@ -136,39 +136,39 @@ export default function AdmissionExerciseDeputy() {
     );
 
     return (
-        <DeputyCenterLeaderLayout>
-            <div className="p-6">
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                            <FileText className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+        <DeputyCenterLeaderLayout noPageScroll>
+            <div className="flex flex-col h-full min-h-0">
+                <div className="shrink-0 flex flex-col md:flex-row justify-between items-start md:items-center mb-3 gap-2">
+                    <div className="flex items-center gap-2">
+                        <div className="p-1.5 bg-purple-100 dark:bg-purple-900/30 rounded-md">
+                            <FileText className="h-4 w-4 text-purple-600 dark:text-purple-400" />
                         </div>
                         <div>
-                            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                                Admission Exercise Management
+                            <h1 className="text-lg font-bold text-gray-900 dark:text-white leading-tight">
+                                Admission Exercise
                             </h1>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">
-                                Manage grading and results for admission candidates
+                            <p className="text-xs text-gray-500 dark:text-gray-400 leading-tight">
+                                Grade and review admission candidates
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3 w-full md:w-auto">
-                        <div className="relative flex-1 md:w-64">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <div className="flex items-center gap-2 w-full md:w-auto">
+                        <div className="relative flex-1 md:w-56">
+                            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
                             <input
                                 type="text"
                                 placeholder="Search name, S/N, program..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm"
+                                className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 text-xs"
                             />
                         </div>
 
                         <select
                             value={selectedYear}
                             onChange={(e) => setSelectedYear(e.target.value)}
-                            className="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm"
+                            className="px-3 py-1.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 text-xs"
                         >
                             <option value="ALL">All Sessions</option>
                             {years.map(year => (
@@ -178,7 +178,7 @@ export default function AdmissionExerciseDeputy() {
                     </div>
                 </div>
 
-                <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
+                <div className="flex-1 min-h-0 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     {loading ? (
                         <div className="p-12 text-center">
                             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mx-auto mb-4"></div>
@@ -195,7 +195,7 @@ export default function AdmissionExerciseDeputy() {
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div className="h-full overflow-auto">
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">

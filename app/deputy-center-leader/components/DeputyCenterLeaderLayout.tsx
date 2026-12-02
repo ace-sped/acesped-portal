@@ -1,16 +1,18 @@
 "use client"
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, Users, Settings, FileText,
-  Activity, LogOut, Menu, X, ChevronDown,
-  Bell, Search, User, Shield, UserPlus, BookOpen, GraduationCap, Newspaper, UserCircle, ClipboardList
+  LayoutDashboard, Users, Settings, FileText, Shield,
+  LogOut, Menu, X, ChevronDown, ChevronRight,
+  Bell, Search, User, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList
 } from 'lucide-react';
 
 interface DeputyCenterLeaderLayoutProps {
   children: React.ReactNode;
+  noPageScroll?: boolean;
 }
 
 interface CurrentUser {
@@ -22,11 +24,33 @@ interface CurrentUser {
   role: string;
 }
 
-export default function DeputyCenterLeaderLayout({ children }: DeputyCenterLeaderLayoutProps) {
+type NavChild = {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+};
+
+type NavItem = {
+  name: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children?: NavChild[];
+};
+
+export default function DeputyCenterLeaderLayout({ children, noPageScroll = false }: DeputyCenterLeaderLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const [openFlyout, setOpenFlyout] = useState<string | null>(null);
+  const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
+  const [mounted, setMounted] = useState(false);
+  const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
+  const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pathname = usePathname();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Fetch current user on mount
   useEffect(() => {
@@ -67,40 +91,86 @@ export default function DeputyCenterLeaderLayout({ children }: DeputyCenterLeade
     return currentUser.email.split('@')[0];
   };
 
-  const navigation = [
+  const navigation: NavItem[] = [
     { name: 'Dashboard', href: '/deputy-center-leader', icon: LayoutDashboard },
-    { name: 'Applicants', href: '/deputy-center-leader/applicants', icon: UserPlus },
-    { name: 'IVET Applicants', href: '/deputy-center-leader/skill-applicants', icon: ClipboardList },
-    { name: 'Admission Exercise', href: '/deputy-center-leader/admission-exercise', icon: FileText },
+    {
+      name: 'Administration',
+      href: '/deputy-center-leader/users',
+      icon: Shield,
+      children: [
+        { name: 'Users', href: '/deputy-center-leader/users', icon: Users },
+        { name: 'Manage Team', href: '/deputy-center-leader/team', icon: UserCircle },
+        { name: 'Lecturers', href: '/deputy-center-leader/lecturers', icon: Users },
+      ],
+    },
+    {
+      name: 'Admissions',
+      href: '/deputy-center-leader/applicants',
+      icon: ClipboardList,
+      children: [
+        { name: 'Applicants', href: '/deputy-center-leader/applicants', icon: UserPlus },
+        { name: 'IVET Applicants', href: '/deputy-center-leader/skill-applicants', icon: ClipboardList },
+        { name: 'Admission Exercise', href: '/deputy-center-leader/admission-exercise', icon: FileText },
+      ],
+    },
     { name: 'Students', href: '/deputy-center-leader/students', icon: GraduationCap },
-    { name: 'Lecturers', href: '/deputy-center-leader/lecturers', icon: Users },
-    { name: 'Users', href: '/deputy-center-leader/users', icon: Users },
     { name: 'Recommendations', href: '/deputy-center-leader/recommendation', icon: FileText },
     { name: 'Statement of Results', href: '/deputy-center-leader/statement-of-results', icon: FileText },
     { name: 'Manage News', href: '/deputy-center-leader/news', icon: Newspaper },
-    { name: 'Manage Team', href: '/deputy-center-leader/team', icon: UserCircle },
     { name: 'Settings', href: '/deputy-center-leader/settings', icon: Settings },
   ];
 
+  const clearFlyoutClose = () => {
+    if (flyoutCloseTimeout.current) {
+      clearTimeout(flyoutCloseTimeout.current);
+      flyoutCloseTimeout.current = null;
+    }
+  };
+
+  const openNavFlyout = (name: string) => {
+    clearFlyoutClose();
+    const el = flyoutItemRefs.current[name];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      setFlyoutPos({ top: rect.top, left: rect.right + 4 });
+    }
+    setOpenFlyout(name);
+  };
+
+  const scheduleCloseNavFlyout = () => {
+    clearFlyoutClose();
+    flyoutCloseTimeout.current = setTimeout(() => {
+      setOpenFlyout(null);
+    }, 150);
+  };
+
+  useEffect(() => {
+    return () => clearFlyoutClose();
+  }, []);
+
+  useEffect(() => {
+    setOpenFlyout(null);
+  }, [pathname]);
+
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className={`${noPageScroll ? 'h-screen overflow-hidden' : 'min-h-screen'} bg-gray-50 dark:bg-gray-900`}>
       {/* Sidebar */}
       <aside
         className={`fixed top-0 left-0 z-40 h-screen transition-transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          } bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 w-64`}
+          } bg-linear-to-b from-green-900 to-emerald-900 border-r border-green-950 w-64`}
       >
         <div className="h-full flex flex-col">
           {/* Logo */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+          <div className="p-6 border-b border-white/20">
             <Link href="/" className="flex items-center">
               <div className="relative">
-                <img src="/images/ace-logo.png" alt="ACE-SPED" className="h-10 w-10 rounded-full object-contain" />
+                <img src="/images/ace-logo.png" alt="ACE-SPED" className="h-10 w-10 rounded-full object-contain bg-white/10 ring-2 ring-white/40" />
               </div>
               <div className="ml-3">
-                <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+                <h1 className="text-lg font-bold text-white">
                   ACE Portal
                 </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Deputy Leader</p>
+                <p className="text-xs text-green-100 font-medium">Deputy Leader</p>
               </div>
             </Link>
           </div>
@@ -110,18 +180,85 @@ export default function DeputyCenterLeaderLayout({ children }: DeputyCenterLeade
             <ul className="space-y-2">
               {navigation.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href;
+                const hasChildren = Boolean(item.children?.length);
+                const isChildActive = item.children?.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`)) ?? false;
+                const isActive = hasChildren
+                  ? isChildActive
+                  : pathname === item.href || (item.href !== '/deputy-center-leader' && pathname.startsWith(`${item.href}/`));
+
+                if (hasChildren) {
+                  const isFlyoutOpen = openFlyout === item.name;
+                  return (
+                    <li
+                      key={item.name}
+                      ref={(el) => {
+                        flyoutItemRefs.current[item.name] = el;
+                      }}
+                      className="relative"
+                      onMouseEnter={() => openNavFlyout(item.name)}
+                      onMouseLeave={scheduleCloseNavFlyout}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openNavFlyout(item.name)}
+                        className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${isActive
+                          ? 'bg-white text-green-800 shadow-sm'
+                          : 'text-white hover:bg-white/15'
+                          }`}
+                        aria-expanded={isFlyoutOpen}
+                        aria-haspopup="menu"
+                      >
+                        <span className="flex items-center">
+                          <Icon className={`h-5 w-5 mr-3 ${isActive ? 'text-green-700' : 'text-white'}`} />
+                          <span className="font-semibold">{item.name}</span>
+                        </span>
+                        <ChevronRight className={`h-4 w-4 transition-transform ${isFlyoutOpen ? 'translate-x-0.5' : ''} ${isActive ? 'text-green-700' : 'text-white'}`} />
+                      </button>
+
+                      {mounted && isFlyoutOpen && createPortal(
+                        <div
+                          className="fixed z-50 w-56 rounded-lg border border-green-800 bg-green-900 shadow-xl py-2"
+                          style={{ left: flyoutPos.left, top: flyoutPos.top }}
+                          onMouseEnter={() => openNavFlyout(item.name)}
+                          onMouseLeave={scheduleCloseNavFlyout}
+                          role="menu"
+                        >
+                          {item.children!.map((child) => {
+                            const ChildIcon = child.icon;
+                            const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
+                            return (
+                              <Link
+                                key={child.name}
+                                href={child.href}
+                                role="menuitem"
+                                className={`flex items-center px-4 py-2.5 text-sm transition-colors ${childActive
+                                  ? 'bg-white text-green-800'
+                                  : 'text-white hover:bg-white/15'
+                                  }`}
+                              >
+                                <ChildIcon className={`h-4 w-4 mr-3 ${childActive ? 'text-green-700' : 'text-white'}`} />
+                                <span className="font-semibold">{child.name}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>,
+                        document.body
+                      )}
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={item.name}>
                     <Link
                       href={item.href}
                       className={`flex items-center px-4 py-3 rounded-lg transition-colors ${isActive
-                        ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        ? 'bg-white text-green-800 shadow-sm'
+                        : 'text-white hover:bg-white/15'
                         }`}
                     >
-                      <Icon className="h-5 w-5 mr-3" />
-                      <span className="font-medium">{item.name}</span>
+                      <Icon className={`h-5 w-5 mr-3 ${isActive ? 'text-green-700' : 'text-white'}`} />
+                      <span className="font-semibold">{item.name}</span>
                     </Link>
                   </li>
                 );
@@ -130,27 +267,27 @@ export default function DeputyCenterLeaderLayout({ children }: DeputyCenterLeade
           </nav>
 
           {/* User Profile */}
-          <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+          <div className="p-4 border-t border-white/20">
+            <div className="flex items-center justify-between p-3 bg-white/10 rounded-lg ring-1 ring-white/20">
               <div className="flex items-center min-w-0 flex-1">
                 {loadingUser ? (
-                  <div className="h-8 w-8 bg-gray-300 dark:bg-gray-600 rounded-full animate-pulse" />
+                  <div className="h-8 w-8 bg-white/30 rounded-full animate-pulse" />
                 ) : currentUser?.avatar ? (
                   <img
                     src={currentUser.avatar}
                     alt={getDisplayName()}
-                    className="h-8 w-8 rounded-full object-cover"
+                    className="h-8 w-8 rounded-full object-cover ring-2 ring-white/50"
                   />
                 ) : (
-                  <div className="h-8 w-8 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                  <div className="h-8 w-8 bg-white text-green-800 rounded-full flex items-center justify-center font-bold text-sm">
                     {getInitials()}
                   </div>
                 )}
                 <div className="ml-3 min-w-0 flex-1">
-                  <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                  <p className="text-sm font-semibold text-white truncate">
                     {loadingUser ? '...' : getDisplayName()}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  <p className="text-xs text-green-100 truncate">
                     {loadingUser ? '...' : currentUser?.email || 'deputy@aceportal.com'}
                   </p>
                 </div>
@@ -164,7 +301,7 @@ export default function DeputyCenterLeaderLayout({ children }: DeputyCenterLeade
                     console.error('Logout failed:', error);
                   }
                 }}
-                className="text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors ml-2 flex-shrink-0"
+                className="text-white/80 hover:text-white hover:bg-white/15 rounded-md p-1.5 transition-colors ml-2 flex-shrink-0"
                 title="Logout"
               >
                 <LogOut className="h-5 w-5" />
@@ -175,9 +312,9 @@ export default function DeputyCenterLeaderLayout({ children }: DeputyCenterLeade
       </aside>
 
       {/* Main Content */}
-      <div className={`min-w-0 max-w-full overflow-x-hidden ${sidebarOpen ? 'ml-64' : 'ml-0'} transition-all duration-300`}>
+      <div className={`min-w-0 max-w-full overflow-x-hidden ${sidebarOpen ? 'ml-64' : 'ml-0'} transition-all duration-300 ${noPageScroll ? 'h-screen flex flex-col' : ''}`}>
         {/* Top Bar */}
-        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-30">
+        <header className={`bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 z-30 ${noPageScroll ? 'shrink-0' : 'sticky top-0'}`}>
           <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
             <div className="flex items-center">
               <button
@@ -219,7 +356,13 @@ export default function DeputyCenterLeaderLayout({ children }: DeputyCenterLeade
         </header>
 
         {/* Page Content */}
-        <main className="min-h-screen min-w-0 max-w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-6 lg:py-8 pb-12">
+        <main
+          className={`min-w-0 max-w-full px-4 sm:px-6 lg:px-8 xl:px-10 ${
+            noPageScroll
+              ? 'flex-1 min-h-0 overflow-hidden py-3'
+              : 'min-h-screen py-6 lg:py-8 pb-12'
+          }`}
+        >
           {children}
         </main>
       </div>
