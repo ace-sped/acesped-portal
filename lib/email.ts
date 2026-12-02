@@ -277,7 +277,7 @@ interface SkillApplicationReceivedEmailParams {
   firstname: string;
   surname: string;
   technicalInterest: string;
-  applicationNumber: string;
+  applicationNumber?: string | null;
 }
 
 export async function sendSkillApplicationReceivedEmail(params: SkillApplicationReceivedEmailParams) {
@@ -295,7 +295,9 @@ export async function sendSkillApplicationReceivedEmail(params: SkillApplication
   lines.push('');
   lines.push('We have successfully received your application with the following details:');
   lines.push(`- Technical Interest: ${params.technicalInterest}`);
-  lines.push(`- Application Number: ${params.applicationNumber}`);
+  if (params.applicationNumber) {
+    lines.push(`- Application Number: ${params.applicationNumber}`);
+  }
   lines.push('');
   lines.push('Our team will review your application and contact you with the next steps.');
   lines.push('');
