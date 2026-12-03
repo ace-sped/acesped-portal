@@ -439,9 +439,7 @@ export function AcademicFeesPage({
       {paymentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div
-            className={`flex w-full max-h-[80vh] flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-900 ${
-              isSchool ? "max-w-4xl" : "max-w-lg"
-            }`}
+            className="flex w-full max-w-4xl max-h-[80vh] flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-900"
           >
             <div className="flex shrink-0 items-start justify-between border-b border-gray-100 px-6 py-5 dark:border-gray-800">
               <div>
@@ -464,11 +462,7 @@ export function AcademicFeesPage({
             </div>
 
             <div className="space-y-4 overflow-y-auto px-6 py-5">
-              <div
-                className={`gap-4 ${
-                  isSchool ? "grid grid-cols-1 md:grid-cols-2" : "space-y-4"
-                }`}
-              >
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
                 <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">
                   Nigerian Students
