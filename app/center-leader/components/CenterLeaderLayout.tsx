@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, Users, Settings, FileText,
+  LayoutDashboard, Users, User, Settings, FileText,
   LogOut, Menu, X, ChevronDown,
   Bell, Search, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList
 } from 'lucide-react';
