@@ -197,7 +197,6 @@ function coverAndWrite(
   font: Awaited<ReturnType<PDFDocument['embedFont']>>,
   options?: {
     coverWidth?: number;
-    highlight?: boolean;
     maxWidth?: number;
   }
 ) {
@@ -212,16 +211,6 @@ function coverAndWrite(
     height: coverHeight,
     color: rgb(1, 1, 1),
   });
-
-  if (options?.highlight !== false) {
-    page.drawRectangle({
-      x: x - 1,
-      y: y - 2.5,
-      width: measured + 3,
-      height: coverHeight,
-      color: rgb(1, 0.97, 0.62),
-    });
-  }
 
   page.drawText(text, {
     x,

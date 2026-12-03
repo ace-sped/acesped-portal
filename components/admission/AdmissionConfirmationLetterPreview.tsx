@@ -1,15 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import type { AdmissionLetterData } from '@/lib/admission-confirmation-letter-types';
-
-function Highlight({ children }: { children: ReactNode }) {
-  return (
-    <mark className="rounded-sm bg-amber-200 px-1 py-0.5 font-semibold text-gray-900 [box-decoration-break:clone]">
-      {children}
-    </mark>
-  );
-}
 
 export default function AdmissionConfirmationLetterPreview({
   data,
@@ -74,10 +65,10 @@ export default function AdmissionConfirmationLetterPreview({
 
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2 text-[12px]">
           <p>
-            <span className="font-bold">Ref:</span> <Highlight>{data.refNumber}</Highlight>
+            <span className="font-bold">Ref:</span> {data.refNumber}
           </p>
           <p>
-            <span className="font-bold">Date:</span> <Highlight>{data.letterDate}</Highlight>
+            <span className="font-bold">Date:</span> {data.letterDate}
           </p>
         </div>
 
@@ -87,7 +78,7 @@ export default function AdmissionConfirmationLetterPreview({
         </div>
 
         <p className="mb-4 text-[15px] font-bold text-emerald-900">
-          Congratulations! <Highlight>{data.studentName}</Highlight>
+          Congratulations! {data.studentName}
         </p>
 
         <h2 className="mb-4 text-center text-[14px] font-bold uppercase tracking-wide">
@@ -99,17 +90,11 @@ export default function AdmissionConfirmationLetterPreview({
           <span className="font-bold">APPROVED</span> for the program:
         </p>
 
-        <p className="mb-3 text-[13px]">
-          <Highlight>{data.programChoice}</Highlight>
-        </p>
+        <p className="mb-3 text-[13px] font-semibold">{data.programChoice}</p>
 
         <ul className="mb-5 space-y-1 text-[13px]">
-          <li>
-            - Session: <Highlight>{data.admissionSession}</Highlight>
-          </li>
-          <li>
-            - Application Number: <Highlight>{data.applicationNumber}</Highlight>
-          </li>
+          <li>- Session: {data.admissionSession}</li>
+          <li>- Application Number: {data.applicationNumber}</li>
         </ul>
 
         <p className="mb-2 text-[13px] font-bold uppercase text-red-800">
@@ -126,17 +111,11 @@ export default function AdmissionConfirmationLetterPreview({
 
         <p className="mb-2 text-[13px] font-bold">Login Details:</p>
         <ul className="mb-6 space-y-1.5 text-[13px]">
-          <li>
-            - Portal Link: <Highlight>{data.portalLink}</Highlight>
-          </li>
-          <li>
-            - Matric Number: <Highlight>{data.matricNumber}</Highlight>
-          </li>
+          <li>- Portal Link: {data.portalLink}</li>
+          <li>- Matric Number: {data.matricNumber}</li>
           <li>
             - Temporal Password:{' '}
-            <Highlight>
-              {data.temporalPassword || '(already issued — use password reset if needed)'}
-            </Highlight>
+            {data.temporalPassword || '(already issued — use password reset if needed)'}
           </li>
         </ul>
 

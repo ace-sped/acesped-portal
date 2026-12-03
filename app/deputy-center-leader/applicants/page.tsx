@@ -1433,7 +1433,7 @@ export default function DeputyCenterLeaderApplicantsPage() {
                     <span className="font-semibold text-gray-800 dark:text-gray-200">
                       {selectedApplication.firstname} {selectedApplication.surname}
                     </span>
-                    . Highlighted fields are auto-generated from the student/application record.
+                    . Letter fields are auto-generated from the student/application record.
                   </p>
                 </div>
                 <button
