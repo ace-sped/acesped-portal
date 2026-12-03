@@ -5,9 +5,26 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, Settings, FileText,
-  Activity, LogOut, Menu, X, ChevronDown,
-  Bell, Search, User, Shield, UserPlus, BookOpen, GraduationCap, Newspaper, UserCircle, ClipboardList
+  LogOut, Menu, X, ChevronDown,
+  Bell, Search, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList
 } from 'lucide-react';
+import { useRoleNavigation, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
+import SidebarNavSkeleton from '@/app/components/shared/SidebarNavSkeleton';
+
+const FALLBACK_NAVIGATION: RoleNavItem[] = [
+  { name: 'Dashboard', href: '/center-leader', icon: LayoutDashboard },
+  { name: 'Users', href: '/center-leader/users', icon: Users },
+  { name: 'Students', href: '/center-leader/students', icon: GraduationCap },
+  { name: 'Lecturers', href: '/center-leader/lecturers', icon: Users },
+  { name: 'Applicants', href: '/center-leader/applicants', icon: UserPlus },
+  { name: 'IVET Applicants', href: '/center-leader/skill-applicants', icon: ClipboardList },
+  { name: 'Recommendations', href: '/center-leader/recommendation', icon: FileText },
+  { name: 'Statement of Results', href: '/center-leader/statement-of-results', icon: FileText },
+  { name: 'Support Letter', href: '/center-leader/support-letter', icon: FileText },
+  { name: 'Manage News', href: '/center-leader/news', icon: Newspaper },
+  { name: 'Manage Team', href: '/center-leader/team', icon: UserCircle },
+  { name: 'Settings', href: '/center-leader/settings', icon: Settings },
+];
 
 interface CenterLeaderLayoutProps {
   children: React.ReactNode;
@@ -27,6 +44,10 @@ export default function CenterLeaderLayout({ children }: CenterLeaderLayoutProps
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
   const pathname = usePathname();
+  const { navigation, loading: loadingNav } = useRoleNavigation({
+    fallback: FALLBACK_NAVIGATION,
+    flattenMenus: true,
+  });
 
   // Fetch current user on mount
   useEffect(() => {
@@ -67,46 +88,34 @@ export default function CenterLeaderLayout({ children }: CenterLeaderLayoutProps
     return currentUser.email.split('@')[0];
   };
 
-  const navigation = [
-    { name: 'Dashboard', href: '/center-leader', icon: LayoutDashboard },
-    { name: 'Users', href: '/center-leader/users', icon: Users },
-    { name: 'Students', href: '/center-leader/students', icon: GraduationCap },
-    { name: 'Lecturers', href: '/center-leader/lecturers', icon: Users },
-    { name: 'Applicants', href: '/center-leader/applicants', icon: UserPlus },
-    { name: 'IVET Applicants', href: '/center-leader/skill-applicants', icon: ClipboardList },
-    { name: 'Recommendations', href: '/center-leader/recommendation', icon: FileText },
-    { name: 'Statement of Results', href: '/center-leader/statement-of-results', icon: FileText },
-    { name: 'Support Letter', href: '/center-leader/support-letter', icon: FileText },
-    { name: 'Manage News', href: '/center-leader/news', icon: Newspaper },
-    { name: 'Manage Team', href: '/center-leader/team', icon: UserCircle },
-    { name: 'Settings', href: '/center-leader/settings', icon: Settings },
-  ];
-
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Sidebar */}
       <aside
         className={`fixed top-0 left-0 z-40 h-screen transition-transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          } bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 w-64`}
+          } bg-linear-to-b from-green-900 to-emerald-900 border-r border-green-950 w-64`}
       >
         <div className="h-full flex flex-col">
           {/* Logo */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+          <div className="p-6 border-b border-white/20">
             <Link href="/" className="flex items-center">
               <div className="relative">
-                <img src="/images/ace-logo.png" alt="ACE-SPED" className="h-10 w-10 rounded-full object-contain" />
+                <img src="/images/ace-logo.png" alt="ACE-SPED" className="h-10 w-10 rounded-full object-contain bg-white/10 ring-2 ring-white/40" />
               </div>
               <div className="ml-3">
-                <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+                <h1 className="text-lg font-bold text-white">
                   ACE Portal
                 </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Center Leader</p>
+                <p className="text-xs text-green-100 font-medium">Center Leader</p>
               </div>
             </Link>
           </div>
 
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto p-4">
+            {loadingNav ? (
+              <SidebarNavSkeleton tone="dark" count={8} />
+            ) : (
             <ul className="space-y-2">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -116,41 +125,42 @@ export default function CenterLeaderLayout({ children }: CenterLeaderLayoutProps
                     <Link
                       href={item.href}
                       className={`flex items-center px-4 py-3 rounded-lg transition-colors ${isActive
-                        ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        ? 'bg-white text-green-800 shadow-sm'
+                        : 'text-white hover:bg-white/15'
                         }`}
                     >
-                      <Icon className="h-5 w-5 mr-3" />
-                      <span className="font-medium">{item.name}</span>
+                      <Icon className={`h-5 w-5 mr-3 ${isActive ? 'text-green-700' : 'text-white'}`} />
+                      <span className="font-semibold">{item.name}</span>
                     </Link>
                   </li>
                 );
               })}
             </ul>
+            )}
           </nav>
 
           {/* User Profile */}
-          <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+          <div className="p-4 border-t border-white/20">
+            <div className="flex items-center justify-between p-3 bg-white/10 rounded-lg ring-1 ring-white/20">
               <div className="flex items-center min-w-0 flex-1">
                 {loadingUser ? (
-                  <div className="h-8 w-8 bg-gray-300 dark:bg-gray-600 rounded-full animate-pulse" />
+                  <div className="h-8 w-8 bg-white/30 rounded-full animate-pulse" />
                 ) : currentUser?.avatar ? (
                   <img
                     src={currentUser.avatar}
                     alt={getDisplayName()}
-                    className="h-8 w-8 rounded-full object-cover"
+                    className="h-8 w-8 rounded-full object-cover ring-2 ring-white/50"
                   />
                 ) : (
-                  <div className="h-8 w-8 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                  <div className="h-8 w-8 bg-white text-green-800 rounded-full flex items-center justify-center font-bold text-sm">
                     {getInitials()}
                   </div>
                 )}
                 <div className="ml-3 min-w-0 flex-1">
-                  <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                  <p className="text-sm font-semibold text-white truncate">
                     {loadingUser ? '...' : getDisplayName()}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  <p className="text-xs text-green-100 truncate">
                     {loadingUser ? '...' : currentUser?.email || 'leader@aceportal.com'}
                   </p>
                 </div>
@@ -164,7 +174,7 @@ export default function CenterLeaderLayout({ children }: CenterLeaderLayoutProps
                     console.error('Logout failed:', error);
                   }
                 }}
-                className="text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors ml-2 flex-shrink-0"
+                className="text-white/80 hover:text-white hover:bg-white/15 rounded-md p-1.5 transition-colors ml-2 flex-shrink-0"
                 title="Logout"
               >
                 <LogOut className="h-5 w-5" />

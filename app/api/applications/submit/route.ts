@@ -79,7 +79,9 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Send confirmation email via Resend
+    // Send confirmation email via Resend. A mail failure must not roll back the application.
+    let emailSent = false;
+    let emailError: string | null = null;
     try {
       console.log('Attempting to send applicant confirmation email via Resend to:', application.email);
       await sendApplicationReceivedEmail({
@@ -90,17 +92,22 @@ export async function POST(request: NextRequest) {
         admissionSession: application.admissionSession,
         applicationNumber: applicationNumber,
       });
+      emailSent = true;
       console.log('Applicant confirmation email sent via Resend.');
-    } catch (emailError) {
+    } catch (error) {
+      emailError = error instanceof Error ? error.message : 'Failed to send confirmation email';
       console.error('Failed to send applicant confirmation email:', emailError);
-      // Continue execution, do not fail the application submission
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Application submitted successfully',
+      message: emailSent
+        ? 'Application submitted successfully. Confirmation email sent.'
+        : 'Application submitted successfully, but the confirmation email could not be sent.',
       applicationNumber: application.applicationNumber,
       applicationId: application.id,
+      emailSent,
+      emailError,
     });
   } catch (error) {
     console.error('Error submitting application:', error);

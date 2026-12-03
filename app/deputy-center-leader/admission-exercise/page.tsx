@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import DeputyCenterLeaderLayout from '../components/DeputyCenterLeaderLayout';
-import { FileText, Search, UserPlus } from 'lucide-react';
+import type { AdmissionLetterData } from '@/lib/admission-confirmation-letter-types';
+import { ExternalLink, FileText, Loader2, Mail, Search, UserPlus, X } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
 /** Minimum total score required to allow approving an applicant. */
@@ -37,6 +38,11 @@ export default function AdmissionExerciseDeputy() {
     const [savingId, setSavingId] = useState<string | null>(null);
     const [actioningId, setActioningId] = useState<string | null>(null);
     const [migratingId, setMigratingId] = useState<string | null>(null);
+    const [showMigrateConfirmModal, setShowMigrateConfirmModal] = useState(false);
+    const [exerciseToMigrate, setExerciseToMigrate] = useState<AdmissionExercise | null>(null);
+    const [letterData, setLetterData] = useState<AdmissionLetterData | null>(null);
+    const [loadingLetter, setLoadingLetter] = useState(false);
+    const [pdfObjectUrl, setPdfObjectUrl] = useState<string | null>(null);
 
     useEffect(() => {
         fetchExercises();
@@ -160,7 +166,7 @@ export default function AdmissionExerciseDeputy() {
         void setApplicationStatus(exercise.applicationNumber, value);
     };
 
-    const migrateToStudent = async (exercise: AdmissionExercise) => {
+    const openMigrateModal = async (exercise: AdmissionExercise) => {
         if (!exercise.applicationId) {
             toast.error('Missing application ID for this applicant');
             return;
@@ -174,21 +180,122 @@ export default function AdmissionExerciseDeputy() {
             return;
         }
 
+        setExerciseToMigrate(exercise);
+        setShowMigrateConfirmModal(true);
+        setLetterData(null);
+        setLoadingLetter(true);
+        if (pdfObjectUrl) {
+            URL.revokeObjectURL(pdfObjectUrl);
+            setPdfObjectUrl(null);
+        }
+
         try {
-            setMigratingId(exercise.applicationNumber);
+            const response = await fetch(
+                `/api/deputy-center-leader/applicants/confirmation-letter?applicationId=${encodeURIComponent(exercise.applicationId)}`
+            );
+            const data = await response.json();
+            if (!response.ok || !data.success || !data.letter) {
+                throw new Error(data.message || 'Failed to prepare confirmation letter');
+            }
+            setLetterData(data.letter);
+
+            const pdfResponse = await fetch(
+                '/api/deputy-center-leader/applicants/confirmation-letter',
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        applicationId: exercise.applicationId,
+                        matricNumber: data.letter.matricNumber,
+                        temporalPassword: data.letter.temporalPassword,
+                        refNumber: data.letter.refNumber,
+                        letterDateIso: data.letter.letterDateIso,
+                    }),
+                }
+            );
+            if (pdfResponse.ok) {
+                const blob = await pdfResponse.blob();
+                setPdfObjectUrl(URL.createObjectURL(blob));
+            }
+        } catch (error) {
+            console.error('Error loading confirmation letter:', error);
+            toast.error(error instanceof Error ? error.message : 'Failed to load confirmation letter');
+            setShowMigrateConfirmModal(false);
+            setExerciseToMigrate(null);
+        } finally {
+            setLoadingLetter(false);
+        }
+    };
+
+    const closeMigrateModal = () => {
+        if (migratingId || loadingLetter) return;
+        setShowMigrateConfirmModal(false);
+        setExerciseToMigrate(null);
+        setLetterData(null);
+        if (pdfObjectUrl) {
+            URL.revokeObjectURL(pdfObjectUrl);
+            setPdfObjectUrl(null);
+        }
+    };
+
+    const sendAndMigrateToStudent = async () => {
+        if (!exerciseToMigrate?.applicationId || !letterData) {
+            toast.error('Missing application ID for this applicant');
+            return;
+        }
+        if (exerciseToMigrate.status !== 'APPROVED') {
+            toast.error('Approve the applicant before migrating to student');
+            return;
+        }
+        if (exerciseToMigrate.migrated) {
+            toast.error('This applicant has already been migrated');
+            return;
+        }
+
+        try {
+            setMigratingId(exerciseToMigrate.applicationNumber);
+
+            // Migrate first so DB credentials are the source of truth, then send the letter.
             const response = await fetch('/api/deputy-center-leader/applicants/migrate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ applicationId: exercise.applicationId }),
+                body: JSON.stringify({
+                    applicationId: exerciseToMigrate.applicationId,
+                    matricNumber: letterData.matricNumber,
+                    temporalPassword: letterData.temporalPassword,
+                    skipWelcomeEmail: true,
+                }),
             });
             const data = await response.json();
             if (!response.ok || !data.success) {
                 throw new Error(data.message || 'Failed to migrate applicant to student');
             }
 
+            const sendResponse = await fetch(
+                '/api/deputy-center-leader/applicants/send-confirmation-letter',
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        applicationId: exerciseToMigrate.applicationId,
+                        matricNumber: data.student?.matricNumber || letterData.matricNumber,
+                        temporalPassword: data.temporalPassword || letterData.temporalPassword,
+                        refNumber: letterData.refNumber,
+                        letterDateIso: letterData.letterDateIso,
+                    }),
+                }
+            );
+            const sendData = await sendResponse.json();
+            if (!sendResponse.ok || !sendData.success) {
+                throw new Error(
+                    sendData.message ||
+                      'Student migrated, but failed to send confirmation letter'
+                );
+            }
+
             setExercises((prev) =>
                 prev.map((ex) =>
-                    ex.applicationNumber === exercise.applicationNumber
+                    ex.applicationNumber === exerciseToMigrate.applicationNumber
                         ? {
                             ...ex,
                             migrated: true,
@@ -199,12 +306,20 @@ export default function AdmissionExerciseDeputy() {
                 )
             );
 
+            setShowMigrateConfirmModal(false);
+            setExerciseToMigrate(null);
+            setLetterData(null);
+            if (pdfObjectUrl) {
+                URL.revokeObjectURL(pdfObjectUrl);
+                setPdfObjectUrl(null);
+            }
+
             toast.success(
-                `Migrated successfully${data.student?.matricNumber ? ` (${data.student.matricNumber})` : ''}. Confirmation email sent.`
+                `Letter sent and migrated successfully${data.student?.matricNumber ? ` (${data.student.matricNumber})` : ''}.`
             );
         } catch (error) {
-            console.error('Migrate error:', error);
-            toast.error(error instanceof Error ? error.message : 'Failed to migrate applicant');
+            console.error('Send & migrate error:', error);
+            toast.error(error instanceof Error ? error.message : 'Failed to send letter and migrate applicant');
         } finally {
             setMigratingId(null);
         }
@@ -389,13 +504,13 @@ export default function AdmissionExerciseDeputy() {
                                                                     value="APPROVED"
                                                                     disabled={exercise.total < MIN_SCORE_TO_APPROVE}
                                                                 >
-                                                                    Approve
+                                                                Approve
                                                                 </option>
                                                                 <option value="REJECTED">Dis-Approve</option>
                                                             </select>
                                                             <button
                                                                 type="button"
-                                                                onClick={() => void migrateToStudent(exercise)}
+                                                                onClick={() => void openMigrateModal(exercise)}
                                                                 disabled={
                                                                     exercise.status !== 'APPROVED' ||
                                                                     Boolean(exercise.migrated) ||
@@ -406,7 +521,7 @@ export default function AdmissionExerciseDeputy() {
                                                                         ? `Already migrated${exercise.matricNumber ? ` (${exercise.matricNumber})` : ''}`
                                                                         : exercise.status !== 'APPROVED'
                                                                           ? 'Approve the applicant before migrating'
-                                                                          : 'Migrate applicant to student and send confirmation email'
+                                                                          : 'Open confirmation letter and migrate to student'
                                                                 }
                                                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 hover:bg-blue-200 dark:hover:bg-blue-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                                             >
@@ -425,6 +540,98 @@ export default function AdmissionExerciseDeputy() {
                     )}
                 </div>
             </div>
+
+            {showMigrateConfirmModal && exerciseToMigrate && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
+                        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700">
+                            <div>
+                                <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                                    Migrate to Student
+                                </h3>
+                                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                                    Review the filled Admission Confirmation Letter for{' '}
+                                    <span className="font-semibold text-gray-800 dark:text-gray-200">
+                                        {exerciseToMigrate.name}
+                                    </span>
+                                    . Highlighted fields are auto-generated from the student/application record.
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={closeMigrateModal}
+                                disabled={Boolean(migratingId) || loadingLetter}
+                                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 disabled:opacity-50 dark:hover:bg-gray-800"
+                                aria-label="Close"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        <div className="min-h-0 flex-1 overflow-auto bg-gray-100 px-4 py-4 dark:bg-gray-950 sm:px-6">
+                            {loadingLetter || !letterData || !pdfObjectUrl ? (
+                                <div className="flex h-[min(58vh,560px)] items-center justify-center rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+                                    <div className="text-center">
+                                        <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-emerald-600" />
+                                        <p className="text-sm text-gray-500">
+                                            Generating confirmation letter...
+                                        </p>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                                            <FileText className="h-4 w-4 text-emerald-600" />
+                                            Admission Confirmation Letter
+                                        </div>
+                                        <a
+                                            href={pdfObjectUrl}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                                        >
+                                            Open in new tab
+                                            <ExternalLink className="h-3.5 w-3.5" />
+                                        </a>
+                                    </div>
+                                    <div className="h-[min(58vh,620px)] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700">
+                                        <iframe
+                                            title="Admission Confirmation Letter"
+                                            src={`${pdfObjectUrl}#toolbar=1&navpanes=0`}
+                                            className="h-full w-full"
+                                        />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex shrink-0 flex-col gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                            <button
+                                type="button"
+                                onClick={closeMigrateModal}
+                                disabled={Boolean(migratingId) || loadingLetter}
+                                className="h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => void sendAndMigrateToStudent()}
+                                disabled={Boolean(migratingId) || loadingLetter || !letterData || !pdfObjectUrl}
+                                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {migratingId ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                    <Mail className="h-4 w-4" />
+                                )}
+                                {migratingId ? 'Sending & Migrating...' : 'Send & Migrate to Student'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </DeputyCenterLeaderLayout>
     );
 }

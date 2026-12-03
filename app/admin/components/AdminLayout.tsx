@@ -7,8 +7,57 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, Shield, Settings, FileText,
   Activity, Database, LogOut, Menu, X, ChevronDown, ChevronRight,
-  Bell, Search, User, UserPlus, BookOpen, GraduationCap, Newspaper, UserCircle, ClipboardList, Share, Youtube, Key, Mail
+  Bell, Search, User, UserPlus, BookOpen, GraduationCap, Newspaper, UserCircle, ClipboardList, Share, Youtube, Key, Mail, Blocks
 } from 'lucide-react';
+import { useRoleNavigation, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
+import SidebarNavSkeleton from '@/app/components/shared/SidebarNavSkeleton';
+
+const FALLBACK_NAVIGATION: RoleNavItem[] = [
+  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+  {
+    name: 'Administration',
+    href: '/admin/users',
+    icon: Shield,
+    children: [
+      { name: 'Users', href: '/admin/users', icon: Users },
+      { name: 'Manage Team', href: '/admin/team', icon: UserCircle },
+      { name: 'Lecturers', href: '/admin/lecturers', icon: Users },
+    ],
+  },
+  {
+    name: 'Admissions',
+    href: '/admin/applicants',
+    icon: ClipboardList,
+    children: [
+      { name: 'Applicants', href: '/admin/applicants', icon: UserPlus },
+      { name: 'IVET Applicants', href: '/admin/skill-applicants', icon: ClipboardList },
+      { name: 'Admission Exercise', href: '/admin/admission-exercise', icon: FileText },
+    ],
+  },
+  {
+    name: 'App Features',
+    href: '/admin/app-features',
+    icon: Blocks,
+    children: [
+      { name: 'App Features', href: '/admin/app-features', icon: Blocks },
+      { name: 'App Roles', href: '/admin/app-roles', icon: Shield },
+    ],
+  },
+  { name: 'Profile', href: '/admin/profile', icon: User },
+  { name: 'Manage Services', href: '/admin/services', icon: BookOpen },
+  { name: 'Manage Courses', href: '/admin/courses', icon: BookOpen },
+  { name: 'Manage Programs', href: '/admin/programs', icon: GraduationCap },
+  { name: 'Manage News', href: '/admin/news', icon: Newspaper },
+  { name: 'Manage Youtube', href: '/admin/youtube', icon: Youtube },
+  { name: 'Manage Roles', href: '/admin/roles', icon: Shield },
+  { name: 'Manage Email Messages', href: '/admin/email-messages', icon: Mail },
+  { name: 'Access Codes', href: '/admin/access-codes', icon: Key },
+  { name: 'Activity Logs', href: '/admin/logs', icon: Activity },
+  { name: 'System Settings', href: '/admin/settings', icon: Settings },
+  { name: 'Reports', href: '/admin/reports', icon: FileText },
+  { name: 'Share Docs', href: '/admin/share-docs', icon: Share },
+  { name: 'Database', href: '/admin/database', icon: Database },
+];
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -24,19 +73,6 @@ interface CurrentUser {
   role: string;
 }
 
-type NavChild = {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-};
-
-type NavItem = {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  children?: NavChild[];
-};
-
 export default function AdminLayout({ children, noPageScroll = false }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [isMobile, setIsMobile] = useState(false);
@@ -48,6 +84,9 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
   const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
   const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pathname = usePathname();
+  const { navigation, loading: loadingNav } = useRoleNavigation({
+    fallback: FALLBACK_NAVIGATION,
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -111,44 +150,6 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
     return currentUser.email.split('@')[0];
   };
 
-  const navigation: NavItem[] = [
-    { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
-    {
-      name: 'Administration',
-      href: '/admin/users',
-      icon: Shield,
-      children: [
-        { name: 'Users', href: '/admin/users', icon: Users },
-        { name: 'Manage Team', href: '/admin/team', icon: UserCircle },
-        { name: 'Lecturers', href: '/admin/lecturers', icon: Users },
-      ],
-    },
-    {
-      name: 'Admissions',
-      href: '/admin/applicants',
-      icon: ClipboardList,
-      children: [
-        { name: 'Applicants', href: '/admin/applicants', icon: UserPlus },
-        { name: 'IVET Applicants', href: '/admin/skill-applicants', icon: ClipboardList },
-        { name: 'Admission Exercise', href: '/admin/admission-exercise', icon: FileText },
-      ],
-    },
-    { name: 'Profile', href: '/admin/profile', icon: User },
-    { name: 'Manage Services', href: '/admin/services', icon: BookOpen },
-    { name: 'Manage Courses', href: '/admin/courses', icon: BookOpen },
-    { name: 'Manage Programs', href: '/admin/programs', icon: GraduationCap },
-    { name: 'Manage News', href: '/admin/news', icon: Newspaper },
-    { name: 'Manage Youtube', href: '/admin/youtube', icon: Youtube },
-    { name: 'Manage Roles', href: '/admin/roles', icon: Shield },
-    { name: 'Manage Email Messages', href: '/admin/email-messages', icon: Mail },
-    { name: 'Access Codes', href: '/admin/access-codes', icon: Key },
-    { name: 'Activity Logs', href: '/admin/logs', icon: Activity },
-    { name: 'System Settings', href: '/admin/settings', icon: Settings },
-    { name: 'Reports', href: '/admin/reports', icon: FileText },
-    { name: 'Share Docs', href: '/admin/share-docs', icon: Share },
-    { name: 'Database', href: '/admin/database', icon: Database },
-  ];
-
   const clearFlyoutClose = () => {
     if (flyoutCloseTimeout.current) {
       clearTimeout(flyoutCloseTimeout.current);
@@ -193,35 +194,38 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 z-40 h-screen transition-transform duration-300 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 w-64 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed top-0 left-0 z-40 h-screen transition-transform duration-300 bg-linear-to-b from-green-900 to-emerald-900 border-r border-green-950 w-64 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
       >
         <div className="h-full flex flex-col">
           {/* Logo */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">
+          <div className="p-6 border-b border-white/20 flex justify-between items-center">
             <Link href="/" className="flex items-center">
               <div className="relative">
-                <img src="/images/ace-logo.png" alt="ACE-SPED" className="h-10 w-10 rounded-full object-contain" />
+                <img src="/images/ace-logo.png" alt="ACE-SPED" className="h-10 w-10 rounded-full object-contain bg-white/10 ring-2 ring-white/40" />
               </div>
               <div className="ml-3">
-                <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+                <h1 className="text-lg font-bold text-white">
                   ACE Portal
                 </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">Super Admin</p>
+                <p className="text-xs text-green-100 font-medium">Super Admin</p>
               </div>
             </Link>
             {isMobile && (
               <button
                 onClick={() => setSidebarOpen(false)}
-                className="p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 md:hidden"
+                className="p-1 rounded-md hover:bg-white/15 md:hidden"
               >
-                <X className="h-5 w-5 text-gray-500" />
+                <X className="h-5 w-5 text-white" />
               </button>
             )}
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-gray-200 dark:scrollbar-thumb-gray-700">
+          <nav className="flex-1 overflow-y-auto p-4">
+            {loadingNav ? (
+              <SidebarNavSkeleton tone="dark" count={10} />
+            ) : (
             <ul className="space-y-2">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -247,22 +251,22 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
                         type="button"
                         onClick={() => openNavFlyout(item.name)}
                         className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${isActive
-                          ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                          ? 'bg-white text-green-800 shadow-sm'
+                          : 'text-white hover:bg-white/15'
                           }`}
                         aria-expanded={isFlyoutOpen}
                         aria-haspopup="menu"
                       >
                         <span className="flex items-center">
-                          <Icon className="h-5 w-5 mr-3 shrink-0" />
-                          <span className="font-medium">{item.name}</span>
+                          <Icon className={`h-5 w-5 mr-3 shrink-0 ${isActive ? 'text-green-700' : 'text-white'}`} />
+                          <span className="font-semibold">{item.name}</span>
                         </span>
-                        <ChevronRight className={`h-4 w-4 transition-transform ${isFlyoutOpen ? 'translate-x-0.5' : ''}`} />
+                        <ChevronRight className={`h-4 w-4 transition-transform ${isFlyoutOpen ? 'translate-x-0.5' : ''} ${isActive ? 'text-green-700' : 'text-white'}`} />
                       </button>
 
                       {mounted && isFlyoutOpen && createPortal(
                         <div
-                          className="fixed z-50 w-56 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl py-2"
+                          className="fixed z-50 w-56 rounded-lg border border-green-800 bg-green-900 shadow-xl py-2"
                           style={{ left: flyoutPos.left, top: flyoutPos.top }}
                           onMouseEnter={() => openNavFlyout(item.name)}
                           onMouseLeave={scheduleCloseNavFlyout}
@@ -281,12 +285,12 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
                                   if (isMobile) setSidebarOpen(false);
                                 }}
                                 className={`flex items-center px-4 py-2.5 text-sm transition-colors ${childActive
-                                  ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
-                                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                                  ? 'bg-white text-green-800'
+                                  : 'text-white hover:bg-white/15'
                                   }`}
                               >
-                                <ChildIcon className="h-4 w-4 mr-3 shrink-0" />
-                                <span className="font-medium">{child.name}</span>
+                                <ChildIcon className={`h-4 w-4 mr-3 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
+                                <span className="font-semibold">{child.name}</span>
                               </Link>
                             );
                           })}
@@ -303,41 +307,42 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
                       href={item.href}
                       onClick={() => isMobile && setSidebarOpen(false)}
                       className={`flex items-center px-4 py-3 rounded-lg transition-colors ${isActive
-                        ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400'
-                        : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        ? 'bg-white text-green-800 shadow-sm'
+                        : 'text-white hover:bg-white/15'
                         }`}
                     >
-                      <Icon className="h-5 w-5 mr-3 shrink-0" />
-                      <span className="font-medium">{item.name}</span>
+                      <Icon className={`h-5 w-5 mr-3 shrink-0 ${isActive ? 'text-green-700' : 'text-white'}`} />
+                      <span className="font-semibold">{item.name}</span>
                     </Link>
                   </li>
                 );
               })}
             </ul>
+            )}
           </nav>
 
           {/* User Profile */}
-          <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+          <div className="p-4 border-t border-white/20">
+            <div className="flex items-center justify-between p-3 bg-white/10 rounded-lg ring-1 ring-white/20">
               <div className="flex items-center min-w-0 flex-1">
                 {loadingUser ? (
-                  <div className="h-8 w-8 bg-gray-300 dark:bg-gray-600 rounded-full animate-pulse" />
+                  <div className="h-8 w-8 bg-white/30 rounded-full animate-pulse" />
                 ) : currentUser?.avatar ? (
                   <img
                     src={currentUser.avatar}
                     alt={getDisplayName()}
-                    className="h-8 w-8 rounded-full object-cover"
+                    className="h-8 w-8 rounded-full object-cover ring-2 ring-white/50"
                   />
                 ) : (
-                  <div className="h-8 w-8 bg-linear-to-br from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                  <div className="h-8 w-8 bg-white text-green-800 rounded-full flex items-center justify-center font-bold text-sm">
                     {getInitials()}
                   </div>
                 )}
                 <div className="ml-3 min-w-0 flex-1">
-                  <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                  <p className="text-sm font-semibold text-white truncate">
                     {loadingUser ? '...' : getDisplayName()}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  <p className="text-xs text-green-100 truncate">
                     {loadingUser ? '...' : currentUser?.email || 'admin@aceportal.com'}
                   </p>
                 </div>
@@ -351,7 +356,7 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
                     console.error('Logout failed:', error);
                   }
                 }}
-                className="text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors ml-2 shrink-0"
+                className="text-white/80 hover:text-white hover:bg-white/15 rounded-md p-1.5 transition-colors ml-2 shrink-0"
                 title="Logout"
               >
                 <LogOut className="h-5 w-5" />

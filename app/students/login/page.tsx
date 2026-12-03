@@ -23,7 +23,10 @@ export default function StudentLoginPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ matricNumber, password }),
+        body: JSON.stringify({
+          matricNumber: matricNumber.trim(),
+          password: password.trim(),
+        }),
       });
 
       const data = await response.json();

@@ -39,6 +39,11 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const { applicationId } = body;
+    const requestedMatricNumber =
+      typeof body.matricNumber === 'string' ? body.matricNumber.trim() : '';
+    const requestedTemporalPassword =
+      typeof body.temporalPassword === 'string' ? body.temporalPassword.trim() : '';
+    const skipWelcomeEmail = Boolean(body.skipWelcomeEmail);
 
     if (!applicationId) {
       return NextResponse.json(
@@ -80,9 +85,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Students are stored in the `students` table (NOT `users`).
-    // Generate a one-time password for the student portal (they should reset it after first login).
+    // Prefer credentials already shown on the confirmation letter so login details match.
     const bcrypt = require('bcryptjs');
-    const temporalPassword = Math.random().toString(36).slice(-8);
+    const { generateNextMatricNumber, generateTemporalPassword } = await import(
+      '@/lib/admission-confirmation-letter'
+    );
+    const temporalPassword = requestedTemporalPassword || generateTemporalPassword();
     const hashedStudentPassword = await bcrypt.hash(temporalPassword, 10);
 
     // Find the program by title matching programChoice
@@ -102,63 +110,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate matric number (format: PG/ACE-SPED/YEAR/TYPE/SEQUENCE)
-    // P for PhD, M for MSc/MASTERS, D for PGD
-    const year = new Date().getFullYear();
-    let programTypeCode = '';
-
-    // First try to determine based on application's programChoice/programType
-    const appProgramType = application.programType.toUpperCase();
-    if (appProgramType.includes('PHD') || appProgramType.includes('DOCTOR') || appProgramType.includes('PH.D')) {
-      programTypeCode = 'P';
-    } else if (appProgramType.includes('MSC') || appProgramType.includes('MASTER') || appProgramType.includes('M.SC')) {
-      programTypeCode = 'M';
-    } else if (appProgramType.includes('PGD') || appProgramType.includes('DIPLOMA')) {
-      programTypeCode = 'D';
+    let matricNumber = requestedMatricNumber;
+    if (matricNumber) {
+      const conflictingStudent = await prisma.student.findUnique({
+        where: { matricNumber },
+        select: { id: true },
+      });
+      if (conflictingStudent) {
+        return NextResponse.json(
+          {
+            success: false,
+            message: `Matric number ${matricNumber} is already assigned. Re-open the migrate modal to refresh credentials.`,
+          },
+          { status: 409 }
+        );
+      }
     } else {
-      // Fallback to program level
-      if (program.level === 'PHD') {
-        programTypeCode = 'P';
-      } else if (program.level === 'MSC' || program.level === 'MASTERS' || program.level === 'MASTERS_AND_PHD') {
-        programTypeCode = 'M';
-      } else if (program.level === 'PGD') {
-        programTypeCode = 'D';
-      } else {
-        // Default to M for other postgraduate programs
-        programTypeCode = 'M';
-      }
+      const generated = await generateNextMatricNumber({
+        programType: application.programType,
+        programChoice: application.programChoice,
+      });
+      matricNumber = generated.matricNumber;
     }
-
-    const matricPrefix = `PG/ACE-SPED/${year}/${programTypeCode}/`;
-
-    // Find the last matric number with this prefix
-    // OPTIMIZATION: Sort by matricNumber instead of createdAt to use the index
-    console.log('[Migrate] Fetching last student for matric prefix:', matricPrefix);
-    const lastStudent = await prisma.student.findFirst({
-      where: {
-        matricNumber: {
-          startsWith: matricPrefix,
-        },
-      },
-      orderBy: {
-        matricNumber: 'desc',
-      },
-    });
-    console.log('[Migrate] Last student fetched');
-
-    let sequence = 1;
-    if (lastStudent && lastStudent.matricNumber) {
-      // Extract the sequence number from the end
-      const parts = lastStudent.matricNumber.split('/');
-      const lastSequenceStr = parts[parts.length - 1];
-      const lastSequence = parseInt(lastSequenceStr || '0');
-
-      if (!isNaN(lastSequence)) {
-        sequence = lastSequence + 1;
-      }
-    }
-    const matricNumber = `${matricPrefix}${sequence.toString().padStart(4, '0')}`;
-    console.log('[Migrate] Generated matric number:', matricNumber);
+    console.log('[Migrate] Using matric number:', matricNumber);
 
     // Legacy registration number support (can be same as matric or null)
     let registrationNumber: string | null = null;
@@ -287,27 +261,39 @@ export async function POST(request: NextRequest) {
     });
     console.log('[Migrate] Transaction completed successfully');
 
-    // Send welcome email with login details
-    try {
-      const portalLink = `${request.nextUrl.origin}/students/login`;
-      await sendStudentWelcomeEmail({
-        email: application.email,
-        firstname: application.firstname,
-        surname: application.surname,
-        matricNumber: matricNumber,
-        registrationNumber: student.registrationNumber || null,
-        password: temporalPassword,
-        portalLink,
-      });
-      console.log('[Migrate] Student confirmation email sent via Resend to:', application.email);
-    } catch (emailError) {
-      console.error('[Migrate] Failed to send welcome email:', emailError);
-      // Don't fail the request if email fails, but log it
+    // Send welcome email with login details (skipped when confirmation letter is sent separately)
+    let emailSent = false;
+    let emailError: string | null = null;
+    if (!skipWelcomeEmail) {
+      try {
+        const portalLink = `${request.nextUrl.origin}/students/login`;
+        await sendStudentWelcomeEmail({
+          email: application.email,
+          firstname: application.firstname,
+          surname: application.surname,
+          matricNumber: matricNumber,
+          registrationNumber: student.registrationNumber || null,
+          password: temporalPassword,
+          portalLink,
+        });
+        emailSent = true;
+        console.log('[Migrate] Student confirmation email sent via Resend to:', application.email);
+      } catch (error) {
+        emailError = error instanceof Error ? error.message : 'Failed to send confirmation email';
+        console.error('[Migrate] Failed to send welcome email:', emailError);
+      }
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Applicant successfully migrated to student',
+      message: emailSent
+        ? 'Applicant successfully migrated to student. Confirmation email sent.'
+        : skipWelcomeEmail
+          ? 'Applicant successfully migrated to student.'
+          : 'Applicant successfully migrated to student, but the confirmation email could not be sent.',
+      emailSent,
+      emailError,
+      temporalPassword,
       student: {
         id: student.id,
         matricNumber: student.matricNumber,

@@ -463,6 +463,7 @@ export default function ApplicationPage() {
   const loadedDraftEmailRef = useRef<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [submittedApplicationNumber, setSubmittedApplicationNumber] = useState<string | null>(null);
+  const [confirmationEmailError, setConfirmationEmailError] = useState<string | null>(null);
   const [alertModal, setAlertModal] = useState<{
     title: string;
     message: string;
@@ -941,6 +942,11 @@ export default function ApplicationPage() {
             ? successData.applicationNumber
             : null;
         setSubmittedApplicationNumber(applicationNumber);
+        setConfirmationEmailError(
+          successData?.emailSent === false
+            ? successData?.emailError || 'The confirmation email could not be sent.'
+            : null
+        );
         clearApplicationDraft();
         try {
           localStorage.removeItem(PAYMENT_STORAGE_KEY);
@@ -2874,8 +2880,18 @@ export default function ApplicationPage() {
                 Application Submitted!
               </h3>
               <p className="text-gray-600 dark:text-gray-400 mb-6 leading-relaxed">
-                Your application has been submitted. A confirmation email has been sent to{' '}
-                <span className="font-semibold text-gray-900 dark:text-white">{formData.email || 'your email address'}</span>.
+                {confirmationEmailError ? (
+                  <>
+                    Your application has been submitted, but the confirmation email to{' '}
+                    <span className="font-semibold text-gray-900 dark:text-white">{formData.email || 'your email address'}</span>{' '}
+                    was not sent. {confirmationEmailError}
+                  </>
+                ) : (
+                  <>
+                    Your application has been submitted. A confirmation email has been sent to{' '}
+                    <span className="font-semibold text-gray-900 dark:text-white">{formData.email || 'your email address'}</span>.
+                  </>
+                )}
               </p>
               <div className="bg-gray-50 dark:bg-gray-800/60 rounded-xl p-4 mb-6 text-left space-y-3 border border-gray-100 dark:border-gray-700">
                 <div className="flex items-center justify-between gap-3">

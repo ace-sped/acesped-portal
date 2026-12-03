@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import {
+  DEFAULT_APP_FEATURES,
+  ensureDefaultAppFeatures,
+  mapPermissionStringsToFeatureSlugs,
+  ROLE_DASHBOARD_ROUTES,
+  roleKindFor,
+  syncRoleFeatures,
+} from '@/lib/app-features';
 
 const DEFAULT_ROLES: Array<{
   role: string;
@@ -7,209 +15,237 @@ const DEFAULT_ROLES: Array<{
   description: string;
   permissions: string[];
 }> = [
-    {
-      role: 'SUPER_ADMIN',
-      displayName: 'Super Administrator',
-      description:
-        'Has complete control over the entire portal with unrestricted access to all features and settings.',
-      permissions: [
-        'Dashboard',
-        'Profile',
-        'User Management',
-        'Manage Applicants',
-        'Skill Applicants',
-        'Manage Services',
-        'Manage Programs',
-        'Manage News',
-        'Manage Team',
-        'Role Management',
-        'Activity Logs',
-        'System Settings',
-        'Reports',
-        'Share Docs',
-        'Database',
-      ],
-    },
-    {
-      role: 'Center_Leader',
-      displayName: 'Center Leader',
-      description:
-        'Oversees center operations and manages staff within their department.',
-      permissions: [
-        'Dashboard',
-        'Profile',
-        'User Management',
-        'Manage Programs',
-        'Manage Team',
-        'Reports',
-      ],
-    },
-    {
-      role: 'Center_Secretary',
-      displayName: 'Center Secretary',
-      description: 'Provides administrative support and coordinates center activities.',
-      permissions: ['Dashboard', 'Profile', 'Reports'],
-    },
-    {
-      role: 'Deputy_Center_Leader',
-      displayName: 'Deputy Center Leader',
-      description:
-        'Assists the center leader in managing operations and programs.',
-      permissions: ['Dashboard', 'Profile', 'Manage Programs', 'Reports'],
-    },
-    {
-      role: 'Academic_Program_Coordinator',
-      displayName: 'Academic Program Coordinator',
-      description: 'Coordinates academic programs and manages course offerings.',
-      permissions: [
-        'Dashboard',
-        'Profile',
-        'Manage Programs',
-        'Manage Applicants',
-        'Reports',
-      ],
-    },
-    {
-      role: 'Applied_Research_Coordinator',
-      displayName: 'Applied Research Coordinator',
-      description:
-        'Aligns applied research initiatives with institutional goals and partnerships.',
-      permissions: ['Dashboard', 'Profile', 'Reports', 'Share Docs'],
-    },
-    {
-      role: 'Head_of_Program',
-      displayName: 'Head of Program',
-      description:
-        'Leads specific academic programs and manages program-level operations.',
-      permissions: ['Dashboard', 'Profile', 'Manage Programs', 'Manage Applicants'],
-    },
-    {
-      role: 'Lecturer',
-      displayName: 'Lecturer',
-      description: 'Teaches courses and manages student assessments.',
-      permissions: ['Dashboard', 'Profile'],
-    },
-    {
-      role: 'Student',
-      displayName: 'Student',
-      description: 'Enrolled student with access to learning materials and courses.',
-      permissions: ['Dashboard', 'Profile'],
-    },
-    {
-      role: 'Applicant',
-      displayName: 'Applicant',
-      description: 'Prospective student applying for admission.',
-      permissions: ['Dashboard', 'Profile'],
-    },
-    {
-      role: 'PG_Rep',
-      displayName: 'PG Representative',
-      description: 'Represents postgraduate students and supports academic engagement.',
-      permissions: ['Dashboard', 'Profile'],
-    },
-    {
-      role: 'Staff',
-      displayName: 'Staff',
-      description: 'Administrative and support staff member.',
-      permissions: ['Dashboard', 'Profile'],
-    },
-    {
-      role: 'Head_of_Finance',
-      displayName: 'Head of Finance',
-      description: 'Manages financial operations and budgets.',
-      permissions: ['Dashboard', 'Profile', 'Reports'],
-    },
-    {
-      role: 'Industrial_Liaison_Officer',
-      displayName: 'Industrial Liaison Officer',
-      description: 'Manages industry partnerships and internship programs.',
-      permissions: ['Dashboard', 'Profile', 'Reports', 'Share Docs'],
-    },
-    {
-      role: 'Head_of_Innovation',
-      displayName: 'Head of Innovation',
-      description: 'Oversees innovation strategies, research commercialization, and patenting processes.',
-      permissions: ['Dashboard', 'Manage Projects', 'Profile', 'Reports', 'Share Docs'],
-    },
-  ];
+  {
+    role: 'SUPER_ADMIN',
+    displayName: 'Super Administrator',
+    description:
+      'Has complete control over the entire portal with unrestricted access to all features and settings.',
+    permissions: DEFAULT_APP_FEATURES.map((feature) => feature.name),
+  },
+  {
+    role: 'Center_Leader',
+    displayName: 'Center Leader',
+    description: 'Oversees center operations and manages staff within their department.',
+    permissions: [
+      'Dashboard',
+      'Profile',
+      'Administration',
+      'Manage Programs',
+      'Reports',
+      'Share Docs',
+    ],
+  },
+  {
+    role: 'Center_Secretary',
+    displayName: 'Center Secretary',
+    description: 'Provides administrative support and coordinates center activities.',
+    permissions: ['Dashboard', 'Profile', 'Reports'],
+  },
+  {
+    role: 'Deputy_Center_Leader',
+    displayName: 'Deputy Center Leader',
+    description: 'Assists the center leader in managing operations and programs.',
+    permissions: ['Dashboard', 'Profile', 'Admissions', 'Manage Programs', 'Reports'],
+  },
+  {
+    role: 'Academic_Program_Coordinator',
+    displayName: 'Academic Program Coordinator',
+    description: 'Coordinates academic programs and manages course offerings.',
+    permissions: ['Dashboard', 'Profile', 'Manage Programs', 'Admissions', 'Reports'],
+  },
+  {
+    role: 'Applied_Research_Coordinator',
+    displayName: 'Applied Research Coordinator',
+    description:
+      'Aligns applied research initiatives with institutional goals and partnerships.',
+    permissions: ['Dashboard', 'Profile', 'Reports', 'Share Docs'],
+  },
+  {
+    role: 'Head_of_Program',
+    displayName: 'Head of Program',
+    description: 'Leads specific academic programs and manages program-level operations.',
+    permissions: ['Dashboard', 'Profile', 'Manage Programs', 'Admissions'],
+  },
+  {
+    role: 'Lecturer',
+    displayName: 'Lecturer',
+    description: 'Teaches courses and manages student assessments.',
+    permissions: ['Dashboard', 'Profile'],
+  },
+  {
+    role: 'Student',
+    displayName: 'Student',
+    description: 'Enrolled student with access to learning materials and courses.',
+    permissions: ['Dashboard', 'Profile'],
+  },
+  {
+    role: 'Applicant',
+    displayName: 'Applicant',
+    description: 'Prospective student applying for admission.',
+    permissions: ['Dashboard', 'Profile'],
+  },
+  {
+    role: 'PG_Rep',
+    displayName: 'PG Representative',
+    description: 'Represents postgraduate students and supports academic engagement.',
+    permissions: ['Dashboard', 'Profile'],
+  },
+  {
+    role: 'Staff',
+    displayName: 'Staff',
+    description: 'Administrative and support staff member.',
+    permissions: ['Dashboard', 'Profile'],
+  },
+  {
+    role: 'Head_of_Finance',
+    displayName: 'Head of Finance',
+    description: 'Manages financial operations and budgets.',
+    permissions: ['Dashboard', 'Profile', 'Reports'],
+  },
+  {
+    role: 'Industrial_Liaison_Officer',
+    displayName: 'Industrial Liaison Officer',
+    description: 'Manages industry partnerships and internship programs.',
+    permissions: ['Dashboard', 'Profile', 'Reports', 'Share Docs'],
+  },
+  {
+    role: 'Head_of_Innovation',
+    displayName: 'Head of Innovation',
+    description:
+      'Oversees innovation strategies, research commercialization, and patenting processes.',
+    permissions: ['Dashboard', 'Profile', 'Reports', 'Share Docs'],
+  },
+];
 
-// GET - Fetch all roles with their permissions
+function serializeRole(
+  role: {
+    id: string;
+    role: string;
+    displayName: string;
+    description: string;
+    kind: string;
+    dashboardRoute: string;
+    permissions: unknown;
+    features?: Array<{ featureId: string; sortOrder: number; feature?: { id: string; name: string } }>;
+    featureModules?: Array<{ moduleId: string; sortOrder: number }>;
+  }
+) {
+  const featureIds =
+    role.features
+      ?.slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((item) => item.featureId) || [];
+  const moduleIds =
+    role.featureModules
+      ?.slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((item) => item.moduleId) || [];
+
+  return {
+    id: role.id,
+    role: role.role,
+    displayName: role.displayName,
+    description: role.description,
+    kind: role.kind,
+    dashboardRoute: role.dashboardRoute,
+    permissions: Array.isArray(role.permissions) ? (role.permissions as string[]) : [],
+    featureIds,
+    moduleIds,
+    userCount: 0,
+  };
+}
+
+async function resolveFeatureIds(input: {
+  featureIds?: string[];
+  permissions?: string[];
+}) {
+  const features = await prisma.appFeature.findMany({
+    select: { id: true, slug: true, name: true },
+  });
+  const byId = new Map(features.map((feature) => [feature.id, feature]));
+  const bySlug = new Map(features.map((feature) => [feature.slug, feature]));
+  const byName = new Map(features.map((feature) => [feature.name, feature]));
+
+  if (Array.isArray(input.featureIds) && input.featureIds.length) {
+    return input.featureIds.filter((id) => byId.has(id));
+  }
+
+  const slugs = mapPermissionStringsToFeatureSlugs(input.permissions || []);
+  const fromPermissions = (input.permissions || [])
+    .map((permission) => byName.get(permission)?.id || bySlug.get(permission)?.id)
+    .filter((id): id is string => Boolean(id));
+
+  const ordered: string[] = [];
+  for (const slug of slugs) {
+    const id = bySlug.get(slug)?.id;
+    if (id && !ordered.includes(id)) ordered.push(id);
+  }
+  for (const id of fromPermissions) {
+    if (!ordered.includes(id)) ordered.push(id);
+  }
+  return ordered;
+}
+
 export async function GET() {
   try {
     const roles = await prisma.role.findMany({
-      orderBy: {
-        createdAt: 'asc'
-      }
+      include: {
+        features: {
+          include: { feature: { select: { id: true, name: true } } },
+          orderBy: { sortOrder: 'asc' },
+        },
+        featureModules: {
+          orderBy: { sortOrder: 'asc' },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
     });
-
-    // Always return a complete set of default roles, while preserving any
-    // DB-customized roles and including any extra custom roles stored in DB.
-    const existingByRole = new Map(roles.map(r => [r.role, r]));
-
-    const mergedDefaultRoles = DEFAULT_ROLES.map((def) => {
-      const existing = existingByRole.get(def.role);
-      if (existing) {
-        existingByRole.delete(def.role);
-        return {
-          role: existing.role,
-          displayName: existing.displayName,
-          description: existing.description,
-          permissions: existing.permissions as string[],
-          userCount: 0, // populated separately
-        };
-      }
-      return { ...def, userCount: 0 };
-    });
-
-    const extraCustomRoles = Array.from(existingByRole.values()).map((role) => ({
-      role: role.role,
-      displayName: role.displayName,
-      description: role.description,
-      permissions: role.permissions as string[],
-      userCount: 0, // populated separately
-    }));
 
     return NextResponse.json({
       success: true,
-      roles: [...mergedDefaultRoles, ...extraCustomRoles],
+      roles: roles.map(serializeRole),
     });
   } catch (error) {
     console.error('Error fetching roles:', error);
-    // Fallback to default roles if database fails
-    const fallbackRoles = DEFAULT_ROLES.map(role => ({
+    const fallbackRoles = DEFAULT_ROLES.map((role) => ({
       ...role,
-      userCount: 0
+      id: role.role,
+      kind: roleKindFor(role.role),
+      dashboardRoute: ROLE_DASHBOARD_ROUTES[role.role] || '/admin',
+      featureIds: [],
+      userCount: 0,
     }));
 
     return NextResponse.json({
       success: true,
       roles: fallbackRoles,
-      message: 'Loaded default roles (Database offline)'
+      message: 'Loaded default roles (Database offline)',
     });
   }
 }
 
-// POST - Create a new role OR Initialize default roles
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null);
 
-    // If body contains role data, create a single role
     if (body && body.displayName) {
-      const { displayName, description, permissions } = body;
+      const {
+        displayName,
+        description,
+        permissions,
+        featureIds,
+        moduleIds,
+        kind,
+        dashboardRoute,
+      } = body;
 
-      // Auto-generate role slug (e.g., "Center Manager" -> "CENTER_MANAGER")
-      const roleSlug = displayName
+      const roleSlug = String(displayName)
         .trim()
         .toUpperCase()
         .replace(/[^A-Z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '');
 
-      // Check if role already exists
-      const existing = await prisma.role.findUnique({
-        where: { role: roleSlug }
-      });
-
+      const existing = await prisma.role.findUnique({ where: { role: roleSlug } });
       if (existing) {
         return NextResponse.json(
           { success: false, message: 'A role with this name already exists' },
@@ -217,33 +253,66 @@ export async function POST(request: Request) {
         );
       }
 
-      const newRole = await prisma.role.create({
+      const resolvedFeatureIds = await resolveFeatureIds({ featureIds, permissions });
+      const resolvedModuleIds = Array.isArray(moduleIds)
+        ? moduleIds.filter((id: unknown): id is string => typeof id === 'string')
+        : [];
+      const created = await prisma.role.create({
         data: {
           role: roleSlug,
-          displayName,
+          displayName: String(displayName).trim(),
           description: description || '',
-          permissions: permissions || [],
+          kind: kind === 'PORTAL' ? 'PORTAL' : roleKindFor(roleSlug),
+          dashboardRoute:
+            typeof dashboardRoute === 'string' && dashboardRoute.trim()
+              ? dashboardRoute.trim().startsWith('/')
+                ? dashboardRoute.trim()
+                : `/${dashboardRoute.trim()}`
+              : ROLE_DASHBOARD_ROUTES[roleSlug] || '/admin',
+          permissions: [],
+        },
+      });
+      await syncRoleFeatures(prisma, created.id, resolvedFeatureIds, resolvedModuleIds);
+      const newRole = await prisma.role.findUniqueOrThrow({
+        where: { id: created.id },
+        include: {
+          features: {
+            include: { feature: { select: { id: true, name: true } } },
+            orderBy: { sortOrder: 'asc' },
+          },
+          featureModules: { orderBy: { sortOrder: 'asc' } },
         },
       });
 
       return NextResponse.json({
         success: true,
-        role: newRole,
-        message: 'Role created successfully'
+        role: serializeRole(newRole),
+        message: 'Role created successfully',
       });
     }
 
-    // Otherwise, run initialization logic for default roles
+    await ensureDefaultAppFeatures();
+
     for (const roleData of DEFAULT_ROLES) {
-      await prisma.role.upsert({
+      const featureIds = await resolveFeatureIds({ permissions: roleData.permissions });
+      const role = await prisma.role.upsert({
         where: { role: roleData.role },
         update: {
           displayName: roleData.displayName,
           description: roleData.description,
+          kind: roleKindFor(roleData.role),
+          dashboardRoute: ROLE_DASHBOARD_ROUTES[roleData.role] || '/admin',
+        },
+        create: {
+          role: roleData.role,
+          displayName: roleData.displayName,
+          description: roleData.description,
+          kind: roleKindFor(roleData.role),
+          dashboardRoute: ROLE_DASHBOARD_ROUTES[roleData.role] || '/admin',
           permissions: roleData.permissions,
         },
-        create: roleData,
       });
+      await syncRoleFeatures(prisma, role.id, featureIds);
     }
 
     return NextResponse.json({
@@ -258,4 +327,3 @@ export async function POST(request: Request) {
     );
   }
 }
-

@@ -108,6 +108,7 @@ export async function GET(request: NextRequest) {
         role: true,
         avatar: true,
         signature: true,
+        phoneNumber: true,
       },
     });
 

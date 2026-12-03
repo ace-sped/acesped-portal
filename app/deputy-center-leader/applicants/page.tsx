@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import DeputyCenterLeaderLayout from '../components/DeputyCenterLeaderLayout';
 import ExportApplicationsMenu from '../../components/applicants/ExportApplicationsMenu';
 import LoadErrorModal from '@/app/components/LoadErrorModal';
+import type { AdmissionLetterData } from '@/lib/admission-confirmation-letter-types';
 import { getFriendlyErrorMessage } from '@/lib/friendly-error';
 import { hasPaidApplicationFee, isNigerianApplicant } from '@/lib/application-fee';
 import {
@@ -23,6 +24,8 @@ import {
   FileText,
   CheckCircle,
   ExternalLink,
+  Mail,
+  Loader2,
 } from 'lucide-react';
 
 interface StudentInfo {
@@ -184,6 +187,9 @@ export default function DeputyCenterLeaderApplicantsPage() {
   const [showStudentInfoModal, setShowStudentInfoModal] = useState(false);
   const [studentInfoToShow, setStudentInfoToShow] = useState<StudentInfo | null>(null);
   const [showMigrateConfirmModal, setShowMigrateConfirmModal] = useState(false);
+  const [letterData, setLetterData] = useState<AdmissionLetterData | null>(null);
+  const [loadingLetter, setLoadingLetter] = useState(false);
+  const [pdfObjectUrl, setPdfObjectUrl] = useState<string | null>(null);
   const [sendingInvite, setSendingInvite] = useState(false);
   const [showInviteSuccessModal, setShowInviteSuccessModal] = useState(false);
   const router = useRouter();
@@ -395,14 +401,57 @@ export default function DeputyCenterLeaderApplicantsPage() {
     }
 
     setShowMigrateConfirmModal(true);
+    setLetterData(null);
+    setLoadingLetter(true);
+    if (pdfObjectUrl) {
+      URL.revokeObjectURL(pdfObjectUrl);
+      setPdfObjectUrl(null);
+    }
+
+    try {
+      const response = await fetch(
+        `/api/deputy-center-leader/applicants/confirmation-letter?applicationId=${encodeURIComponent(selectedApplication.id)}`
+      );
+      const data = await response.json();
+      if (!response.ok || !data.success || !data.letter) {
+        throw new Error(data.message || 'Failed to prepare confirmation letter');
+      }
+      setLetterData(data.letter);
+
+      const pdfResponse = await fetch(
+        '/api/deputy-center-leader/applicants/confirmation-letter',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            applicationId: selectedApplication.id,
+            matricNumber: data.letter.matricNumber,
+            temporalPassword: data.letter.temporalPassword,
+            refNumber: data.letter.refNumber,
+            letterDateIso: data.letter.letterDateIso,
+          }),
+        }
+      );
+      if (pdfResponse.ok) {
+        const blob = await pdfResponse.blob();
+        setPdfObjectUrl(URL.createObjectURL(blob));
+      }
+    } catch (err) {
+      console.error('Error loading confirmation letter:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to load confirmation letter');
+      setShowMigrateConfirmModal(false);
+    } finally {
+      setLoadingLetter(false);
+    }
   };
 
-  const executeMigration = async () => {
-    if (!selectedApplication) return;
-    setShowMigrateConfirmModal(false);
+  const sendAndMigrateToStudent = async () => {
+    if (!selectedApplication || !letterData) return;
 
     try {
       setMigrating(true);
+
+      // Migrate first so DB credentials are the source of truth, then send the letter.
       const response = await fetch('/api/deputy-center-leader/applicants/migrate', {
         method: 'POST',
         headers: {
@@ -410,12 +459,43 @@ export default function DeputyCenterLeaderApplicantsPage() {
         },
         body: JSON.stringify({
           applicationId: selectedApplication.id,
+          matricNumber: letterData.matricNumber,
+          temporalPassword: letterData.temporalPassword,
+          skipWelcomeEmail: true,
         }),
       });
 
       const data = await response.json();
       if (!response.ok || !data.success) {
         throw new Error(data.message || 'Failed to migrate applicant to student');
+      }
+
+      const sendResponse = await fetch(
+        '/api/deputy-center-leader/applicants/send-confirmation-letter',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            applicationId: selectedApplication.id,
+            matricNumber: data.student?.matricNumber || letterData.matricNumber,
+            temporalPassword: data.temporalPassword || letterData.temporalPassword,
+            refNumber: letterData.refNumber,
+            letterDateIso: letterData.letterDateIso,
+          }),
+        }
+      );
+      const sendData = await sendResponse.json();
+      if (!sendResponse.ok || !sendData.success) {
+        throw new Error(
+          sendData.message || 'Student migrated, but failed to send confirmation letter'
+        );
+      }
+
+      setShowMigrateConfirmModal(false);
+      setLetterData(null);
+      if (pdfObjectUrl) {
+        URL.revokeObjectURL(pdfObjectUrl);
+        setPdfObjectUrl(null);
       }
 
       // Update the selected application with student info
@@ -441,16 +521,18 @@ export default function DeputyCenterLeaderApplicantsPage() {
         status: 'ACTIVE',
       });
       setShowStudentInfoModal(true);
+      toast.success('Letter sent and applicant migrated successfully');
       fetchApplications(); // Refresh the list
     } catch (err) {
-      console.error('Error migrating applicant:', err);
+      console.error('Error sending letter and migrating applicant:', err);
       const errorMessage =
         err instanceof Error
           ? err.message
-          : 'Failed to migrate applicant. Please try again.';
+          : 'Failed to send letter and migrate applicant. Please try again.';
 
       // Show user-friendly error message
       if (errorMessage.includes('already exists') || errorMessage.includes('Student record already exists')) {
+        setShowMigrateConfirmModal(false);
         // Immediately refresh student info from server
         const refreshResponse = await fetch(
           `/api/deputy-center-leader/applicants/${selectedApplication.id}/student`
@@ -476,7 +558,7 @@ export default function DeputyCenterLeaderApplicantsPage() {
           setShowStudentInfoModal(true);
         }
       } else {
-        alert(errorMessage);
+        toast.error(errorMessage);
       }
     } finally {
       setMigrating(false);
@@ -1337,37 +1419,105 @@ export default function DeputyCenterLeaderApplicantsPage() {
           </div>
         )}
 
-        {/* Migrate Confirmation Modal */}
+        {/* Migrate Confirmation Modal with filled Admission Letter */}
         {showMigrateConfirmModal && selectedApplication && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full p-6">
-              <div className="text-center mb-6">
-                <div className="mx-auto h-16 w-16 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center mb-4">
-                  <UserCheck className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
+              <div className="flex shrink-0 items-start justify-between gap-4 border-b border-gray-200 px-6 py-5 dark:border-gray-700">
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                    Migrate to Student
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    Review the filled Admission Confirmation Letter for{' '}
+                    <span className="font-semibold text-gray-800 dark:text-gray-200">
+                      {selectedApplication.firstname} {selectedApplication.surname}
+                    </span>
+                    . Highlighted fields are auto-generated from the student/application record.
+                  </p>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
-                  Confirm Migration
-                </h3>
-                <p className="text-gray-600 dark:text-gray-400">
-                  Are you sure you want to migrate <span className="font-semibold">{selectedApplication.firstname} {selectedApplication.surname}</span> to a student?
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-500 mt-2">
-                  This action will create a permanent student record in the database.
-                </p>
-              </div>
-              <div className="flex gap-4">
                 <button
-                  onClick={() => setShowMigrateConfirmModal(false)}
-                  className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
+                  type="button"
+                  onClick={() => {
+                    if (migrating || loadingLetter) return;
+                    setShowMigrateConfirmModal(false);
+                    setLetterData(null);
+                    if (pdfObjectUrl) {
+                      URL.revokeObjectURL(pdfObjectUrl);
+                      setPdfObjectUrl(null);
+                    }
+                  }}
+                  className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  aria-label="Close"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-auto bg-gray-100 px-4 py-4 dark:bg-gray-950 sm:px-6">
+                {loadingLetter || !letterData || !pdfObjectUrl ? (
+                  <div className="flex h-[min(58vh,560px)] items-center justify-center rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
+                    <div className="text-center">
+                      <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-emerald-600" />
+                      <p className="text-sm text-gray-500">Generating confirmation letter...</p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="inline-flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                        <FileText className="h-4 w-4 text-emerald-600" />
+                        Admission Confirmation Letter
+                      </div>
+                      <a
+                        href={pdfObjectUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:text-emerald-800"
+                      >
+                        Open in new tab
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                    <div className="h-[min(58vh,620px)] overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700">
+                      <iframe
+                        title="Admission Confirmation Letter"
+                        src={`${pdfObjectUrl}#toolbar=1&navpanes=0`}
+                        className="h-full w-full"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex shrink-0 flex-col gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (migrating || loadingLetter) return;
+                    setShowMigrateConfirmModal(false);
+                    setLetterData(null);
+                    if (pdfObjectUrl) {
+                      URL.revokeObjectURL(pdfObjectUrl);
+                      setPdfObjectUrl(null);
+                    }
+                  }}
+                  className="h-11 rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-800"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={executeMigration}
-                  disabled={migrating}
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors flex items-center justify-center"
+                  type="button"
+                  onClick={() => void sendAndMigrateToStudent()}
+                  disabled={migrating || loadingLetter || !letterData || !pdfObjectUrl}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {migrating ? 'Migrating...' : 'Yes, Migrate'}
+                  {migrating ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Mail className="h-4 w-4" />
+                  )}
+                  {migrating ? 'Sending & Migrating...' : 'Send & Migrate to Student'}
                 </button>
               </div>
             </div>

@@ -117,7 +117,9 @@ export async function POST(request: NextRequest) {
       console.log(`Skill application ${application.applicationNumber} submitted with payment reference: ${data.paymentReference}`);
     }
 
-    // Send confirmation email via Resend
+    // Send confirmation email via Resend. A mail failure must not roll back the application.
+    let emailSent = false;
+    let emailError: string | null = null;
     try {
       await sendSkillApplicationReceivedEmail({
         email: application.email,
@@ -126,16 +128,22 @@ export async function POST(request: NextRequest) {
         technicalInterest: application.technicalInterest,
         applicationNumber: application.applicationNumber,
       });
+      emailSent = true;
       console.log('Skill application confirmation email sent to:', application.email);
-    } catch (emailError) {
+    } catch (error) {
+      emailError = error instanceof Error ? error.message : 'Failed to send confirmation email';
       console.error('Failed to send skill application confirmation email:', emailError);
     }
 
     return NextResponse.json({
       success: true,
-      message: 'Skill application submitted successfully',
+      message: emailSent
+        ? 'Skill application submitted successfully. Confirmation email sent.'
+        : 'Skill application submitted successfully, but the confirmation email could not be sent.',
       applicationNumber: application.applicationNumber,
       applicationId: application.id,
+      emailSent,
+      emailError,
     });
   } catch (error: any) {
     console.error('Error submitting skill application:', error);

@@ -7,8 +7,42 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, Settings, FileText, Shield,
   LogOut, Menu, X, ChevronDown, ChevronRight,
-  Bell, User, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList
+  Bell, User, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList, Wallet
 } from 'lucide-react';
+import { useRoleNavigation, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
+import SidebarNavSkeleton from '@/app/components/shared/SidebarNavSkeleton';
+
+const FALLBACK_NAVIGATION: RoleNavItem[] = [
+  { name: 'Dashboard', href: '/deputy-center-leader', icon: LayoutDashboard },
+  {
+    name: 'Administration',
+    href: '/deputy-center-leader/users',
+    icon: Shield,
+    children: [
+      { name: 'Users', href: '/deputy-center-leader/users', icon: Users },
+      { name: 'Manage Team', href: '/deputy-center-leader/team', icon: UserCircle },
+      { name: 'Lecturers', href: '/deputy-center-leader/lecturers', icon: Users },
+    ],
+  },
+  {
+    name: 'Admissions',
+    href: '/deputy-center-leader/applicants',
+    icon: ClipboardList,
+    children: [
+      { name: 'Applicants', href: '/deputy-center-leader/applicants', icon: UserPlus },
+      { name: 'IVET Applicants', href: '/deputy-center-leader/skill-applicants', icon: ClipboardList },
+      { name: 'Admission Exercise', href: '/deputy-center-leader/admission-exercise', icon: FileText },
+    ],
+  },
+  { name: 'Students', href: '/deputy-center-leader/students', icon: GraduationCap },
+  { name: 'All Students', href: '/deputy-center-leader/all-students', icon: GraduationCap },
+  { name: 'Manage Fees', href: '/deputy-center-leader/manage-fees', icon: Wallet },
+  { name: 'Recommendations', href: '/deputy-center-leader/recommendation', icon: FileText },
+  { name: 'Statement of Results', href: '/deputy-center-leader/statement-of-results', icon: FileText },
+  { name: 'Manage News', href: '/deputy-center-leader/news', icon: Newspaper },
+  { name: 'Profile', href: '/deputy-center-leader/profile', icon: User },
+  { name: 'Settings', href: '/deputy-center-leader/settings', icon: Settings },
+];
 
 interface DeputyCenterLeaderLayoutProps {
   children: React.ReactNode;
@@ -24,19 +58,6 @@ interface CurrentUser {
   role: string;
 }
 
-type NavChild = {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-};
-
-type NavItem = {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  children?: NavChild[];
-};
-
 export default function DeputyCenterLeaderLayout({ children, noPageScroll = false }: DeputyCenterLeaderLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
@@ -47,6 +68,9 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
   const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
   const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pathname = usePathname();
+  const { navigation, loading: loadingNav } = useRoleNavigation({
+    fallback: FALLBACK_NAVIGATION,
+  });
 
   useEffect(() => {
     setMounted(true);
@@ -90,35 +114,6 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
     if (currentUser.firstname) return currentUser.firstname;
     return currentUser.email.split('@')[0];
   };
-
-  const navigation: NavItem[] = [
-    { name: 'Dashboard', href: '/deputy-center-leader', icon: LayoutDashboard },
-    {
-      name: 'Administration',
-      href: '/deputy-center-leader/users',
-      icon: Shield,
-      children: [
-        { name: 'Users', href: '/deputy-center-leader/users', icon: Users },
-        { name: 'Manage Team', href: '/deputy-center-leader/team', icon: UserCircle },
-        { name: 'Lecturers', href: '/deputy-center-leader/lecturers', icon: Users },
-      ],
-    },
-    {
-      name: 'Admissions',
-      href: '/deputy-center-leader/applicants',
-      icon: ClipboardList,
-      children: [
-        { name: 'Applicants', href: '/deputy-center-leader/applicants', icon: UserPlus },
-        { name: 'IVET Applicants', href: '/deputy-center-leader/skill-applicants', icon: ClipboardList },
-        { name: 'Admission Exercise', href: '/deputy-center-leader/admission-exercise', icon: FileText },
-      ],
-    },
-    { name: 'Students', href: '/deputy-center-leader/students', icon: GraduationCap },
-    { name: 'Recommendations', href: '/deputy-center-leader/recommendation', icon: FileText },
-    { name: 'Statement of Results', href: '/deputy-center-leader/statement-of-results', icon: FileText },
-    { name: 'Manage News', href: '/deputy-center-leader/news', icon: Newspaper },
-    { name: 'Settings', href: '/deputy-center-leader/settings', icon: Settings },
-  ];
 
   const clearFlyoutClose = () => {
     if (flyoutCloseTimeout.current) {
@@ -177,6 +172,9 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
 
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto p-4">
+            {loadingNav ? (
+              <SidebarNavSkeleton tone="dark" count={8} />
+            ) : (
             <ul className="space-y-2">
               {navigation.map((item) => {
                 const Icon = item.icon;
@@ -264,6 +262,7 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
                 );
               })}
             </ul>
+            )}
           </nav>
 
           {/* User Profile */}

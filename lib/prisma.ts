@@ -6,9 +6,10 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 function buildDatasourceUrl(): string | undefined {
   const url = process.env.DATABASE_URL;
   if (!url) return undefined;
+  // Neon pooler works best with a small Prisma pool; high limits exhaust free-tier capacity.
   return url.includes('connection_limit')
     ? url
-    : `${url}${url.includes('?') ? '&' : '?'}connection_limit=10&pool_timeout=30`;
+    : `${url}${url.includes('?') ? '&' : '?'}connection_limit=5&pool_timeout=20&connect_timeout=15`;
 }
 
 export const prisma =

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { sendAdmissionApprovedEmail } from '@/lib/email';
 
 /** Minimum total score required to approve an applicant (must match frontend). */
 const MIN_SCORE_TO_APPROVE = 50;
@@ -61,21 +60,6 @@ export async function PATCH(request: NextRequest) {
       where: { id: existing.id },
       data: { status },
     });
-
-    if (existing.status !== 'APPROVED' && status === 'APPROVED') {
-      try {
-        await sendAdmissionApprovedEmail({
-          email: updated.email,
-          firstname: updated.firstname,
-          surname: updated.surname,
-          programChoice: updated.programChoice,
-          admissionSession: updated.admissionSession,
-          applicationNumber: updated.applicationNumber,
-        });
-      } catch (emailError) {
-        console.error('Failed to send admission approval email', emailError);
-      }
-    }
 
     return NextResponse.json({
       success: true,

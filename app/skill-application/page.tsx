@@ -75,6 +75,7 @@ export default function SkillApplicationPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [applicationNumber, setApplicationNumber] = useState<string | null>(null);
+  const [confirmationEmailError, setConfirmationEmailError] = useState<string | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [loadingServices, setLoadingServices] = useState(true);
   const [selectedServiceSlug, setSelectedServiceSlug] = useState<string>('');
@@ -259,6 +260,11 @@ export default function SkillApplicationPage() {
 
       setSuccess(true);
       setApplicationNumber(data?.applicationNumber || null);
+      setConfirmationEmailError(
+        data?.emailSent === false
+          ? data?.emailError || 'The confirmation email could not be sent.'
+          : null
+      );
       setPaymentSuccessful(false);
       setPaymentReference(null);
       // Clear sessionStorage
@@ -646,7 +652,9 @@ export default function SkillApplicationPage() {
                     Application Submitted Successfully!
                   </h2>
                   <p className="text-gray-600 dark:text-gray-400 mb-4">
-                    Thank you for your application. We have received your submission and will get back to you soon.
+                    {confirmationEmailError
+                      ? `Thank you for your application. We have received your submission, but the confirmation email was not sent. ${confirmationEmailError}`
+                      : 'Thank you for your application. We have received your submission and a confirmation email has been sent. We will get back to you soon.'}
                   </p>
 
                   {applicationNumber && (

@@ -1,9 +1,21 @@
 import 'server-only';
 import { Resend } from 'resend';
 
+function cleanEnv(value: string | undefined) {
+  if (!value) return '';
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 // Initialize Resend with API key from environment variables
 const getResend = () => {
-  const apiKey = process.env.RESEND_API_KEY;
+  const apiKey = cleanEnv(process.env.RESEND_API_KEY);
   if (!apiKey) {
     console.warn('RESEND_API_KEY is not set. Email sending will be skipped.');
     return null;
@@ -12,8 +24,13 @@ const getResend = () => {
 };
 
 function getEmailFrom() {
-  return process.env.EMAIL_FROM || 'ACE-SPED Admissions <onboarding@resend.dev>';
+  return cleanEnv(process.env.EMAIL_FROM) || 'ACE-SPED Admissions <onboarding@resend.dev>';
 }
+
+type EmailAttachment = {
+  filename: string;
+  content: Buffer;
+};
 
 /** Resend returns `{ data, error }` and does not throw on API failures. */
 async function sendResendEmail(params: {
@@ -22,6 +39,7 @@ async function sendResendEmail(params: {
   subject: string;
   html: string;
   logLabel: string;
+  attachments?: EmailAttachment[];
 }) {
   const resend = getResend();
   if (!resend) {
@@ -33,11 +51,17 @@ async function sendResendEmail(params: {
     to: params.to,
     subject: params.subject,
     html: params.html,
+    ...(params.attachments?.length ? { attachments: params.attachments } : {}),
   });
 
   if (error) {
-    console.error(`${params.logLabel} failed:`, error);
-    throw new Error(error.message || `Failed to send ${params.logLabel}`);
+    console.error(`${params.logLabel} failed:`, error, { from: params.from, to: params.to });
+    const message = error.message || `Failed to send ${params.logLabel}`;
+    const domainHint =
+      /domain|verify|not authorized|only send testing/i.test(message)
+        ? ' Verify acespedunn.edu.ng in Resend and set RESEND_API_KEY plus EMAIL_FROM on the host (local .env is not deployed).'
+        : '';
+    throw new Error(`${message}${domainHint}`);
   }
 
   console.log(`${params.logLabel} sent:`, data);
@@ -212,6 +236,52 @@ export async function sendAdmissionExerciseInviteEmail(params: AdmissionExercise
     subject,
     html,
     logLabel: 'Admission exercise invite email',
+  });
+}
+
+interface AdmissionConfirmationLetterParams {
+  email: string;
+  firstname: string;
+  surname: string;
+  programChoice?: string | null;
+  admissionSession?: string | null;
+  applicationNumber?: string | null;
+  pdfBuffer: Buffer;
+}
+
+export async function sendAdmissionConfirmationLetterEmail(
+  params: AdmissionConfirmationLetterParams
+) {
+  if (!getResend()) {
+    throw new Error('RESEND_API_KEY is not set');
+  }
+
+  const greetingName = `${params.firstname || ''} ${params.surname || ''}`.trim() || params.email;
+  const subject = 'ACE-SPED Admission Confirmation Letter';
+  const html = `
+    <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; color: #111;">
+      <p>Dear ${greetingName},</p>
+      <p>Congratulations. Please find attached your <strong>Admission Confirmation Letter</strong> from ACE-SPED.</p>
+      ${params.programChoice ? `<p><strong>Program:</strong> ${params.programChoice}</p>` : ''}
+      ${params.admissionSession ? `<p><strong>Session:</strong> ${params.admissionSession}</p>` : ''}
+      ${params.applicationNumber ? `<p><strong>Application Number:</strong> ${params.applicationNumber}</p>` : ''}
+      <p>Kindly review the attached letter for next steps, including acceptance fee payment and student portal access.</p>
+      <p>Best regards,<br/>ACE-SPED Admissions Office</p>
+    </div>
+  `;
+
+  await sendResendEmail({
+    from: getEmailFrom(),
+    to: params.email,
+    subject,
+    html,
+    logLabel: 'Admission confirmation letter email',
+    attachments: [
+      {
+        filename: 'Admission_Confirmation_Letter.pdf',
+        content: params.pdfBuffer,
+      },
+    ],
   });
 }
 

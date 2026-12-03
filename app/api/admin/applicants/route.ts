@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ApplicationStatus, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
-import { sendAdmissionApprovedEmail } from '@/lib/email';
 
 // GET all postgraduate applications (main Application model)
 export async function GET(request: NextRequest) {
@@ -117,7 +116,6 @@ export async function PATCH(request: NextRequest) {
     }
 
     let applicationNumber = existing.applicationNumber;
-    const nextStatus = nextStatusValue || existing.status;
 
     // Auto-generate application number if approving and it doesn't exist
     if (nextStatusValue === ApplicationStatus.APPROVED && !applicationNumber) {
@@ -158,28 +156,6 @@ export async function PATCH(request: NextRequest) {
       where: { id },
       data,
     });
-
-    // If status changed from non-approved to APPROVED, send congratulatory email
-    if (
-      existing.status !== ApplicationStatus.APPROVED &&
-      nextStatus === ApplicationStatus.APPROVED &&
-      nextStatusValue
-    ) {
-      try {
-        console.log('Attemping to send admission approval email to:', updated.email);
-        await sendAdmissionApprovedEmail({
-          email: updated.email,
-          firstname: updated.firstname,
-          surname: updated.surname,
-          programChoice: updated.programChoice,
-          admissionSession: updated.admissionSession,
-          applicationNumber: updated.applicationNumber,
-        });
-        console.log('Admission approval email process completed.');
-      } catch (emailError) {
-        console.error('Failed to send admission email:', emailError);
-      }
-    }
 
     return NextResponse.json({
       success: true,

@@ -19,11 +19,15 @@ export async function POST(request: NextRequest) {
     }
 
     const normalizedMatric = typeof matricNumber === 'string' ? matricNumber.trim() : '';
+    const normalizedPassword = typeof password === 'string' ? password.trim() : '';
 
-    // Find student by matricNumber
+    // Find student by matricNumber (case-insensitive)
     let student = await prisma.student.findFirst({
       where: {
-        matricNumber: normalizedMatric,
+        matricNumber: {
+          equals: normalizedMatric,
+          mode: 'insensitive',
+        },
       },
       include: {
         personalInfo: true,
@@ -53,10 +57,10 @@ export async function POST(request: NextRequest) {
     let shouldRehash = false;
 
     if (isBcryptHash) {
-      isPasswordValid = await bcrypt.compare(password, storedPassword);
+      isPasswordValid = await bcrypt.compare(normalizedPassword, storedPassword);
     } else {
       // Legacy plaintext support
-      isPasswordValid = storedPassword === password;
+      isPasswordValid = storedPassword === normalizedPassword;
       shouldRehash = isPasswordValid;
     }
 
@@ -68,7 +72,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (shouldRehash) {
-      const hashedPassword = await bcrypt.hash(password, 10);
+      const hashedPassword = await bcrypt.hash(normalizedPassword, 10);
       await prisma.student.update({
         where: { id: student.id },
         data: { password: hashedPassword },

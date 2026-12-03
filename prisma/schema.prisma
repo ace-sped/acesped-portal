@@ -146,6 +146,7 @@ model Application {
   acceptanceFeePaid          Boolean           @default(false)
   acceptancePaidAt           DateTime?
   acceptancePaymentReference String?           @unique
+  acceptancePaymentProof     String?
   student                    Student?
 
   @@map("applications")
@@ -209,6 +210,7 @@ model Program {
   headOfProgram     User?              @relation(fields: [headOfProgramId], references: [id])
   service           Service?           @relation(fields: [serviceId], references: [id])
   studentProgrammes StudentProgramme[]
+  fees              ProgramFee[]
 
   @@index([slug])
   @@index([isActive])
@@ -216,6 +218,35 @@ model Program {
   @@index([serviceId])
   @@index([headOfProgramId])
   @@map("programs")
+}
+
+enum FeeType {
+  APPLICATION
+  ACCEPTANCE
+  SCHOOL
+  OTHER
+}
+
+model ProgramFee {
+  id          String   @id @default(cuid())
+  programId   String?
+  feeType     FeeType
+  label       String?
+  amount      Int
+  currency    String   @default("NGN")
+  session     String   @default("ALL")
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  program     Program? @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([programId, feeType, session])
+  @@index([programId])
+  @@index([feeType])
+  @@index([session])
+  @@index([isActive])
+  @@map("program_fees")
 }
 
 model Course {
@@ -586,17 +617,106 @@ enum ApplicationStatus {
   AWAITING_PAYMENT
 }
 
+enum AppFeatureType {
+  PAGE
+  MENU
+}
+
+enum AppFeatureStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AppRoleKind {
+  ADMIN
+  PORTAL
+}
+
+model AppFeature {
+  id          String             @id @default(cuid())
+  slug        String             @unique
+  name        String
+  description String?            @db.Text
+  route       String
+  type        AppFeatureType     @default(PAGE)
+  status      AppFeatureStatus   @default(ACTIVE)
+  sortOrder   Int                @default(0)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  modules     AppFeatureModule[]
+  roleFeatures RoleFeature[]
+
+  @@index([status])
+  @@index([sortOrder])
+  @@map("app_features")
+}
+
+model AppFeatureModule {
+  id           String               @id @default(cuid())
+  featureId    String
+  parentId     String?
+  name         String
+  route        String?
+  sortOrder    Int                  @default(0)
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  feature      AppFeature           @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  parent       AppFeatureModule?    @relation("ModuleTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children     AppFeatureModule[]   @relation("ModuleTree")
+  roleModules  RoleFeatureModule[]
+
+  @@index([featureId])
+  @@index([parentId])
+  @@index([sortOrder])
+  @@map("app_feature_modules")
+}
+
 model Role {
-  id          String   @id @default(cuid())
-  role        String   @unique // Role identifier (e.g., "SUPER_ADMIN", "Center_Leader")
-  displayName String
-  description String   @db.Text
-  permissions Json // Array of sidebar item names (strings)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String              @id @default(cuid())
+  role           String              @unique // Role identifier (e.g., "SUPER_ADMIN", "Center_Leader")
+  displayName    String
+  description    String              @db.Text
+  kind           AppRoleKind         @default(ADMIN)
+  dashboardRoute String              @default("/admin")
+  permissions    Json // Denormalized ordered feature names for RoleLayout compatibility
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  features       RoleFeature[]
+  featureModules RoleFeatureModule[]
 
   @@index([role])
   @@map("roles")
+}
+
+model RoleFeature {
+  id        String     @id @default(cuid())
+  roleId    String
+  featureId String
+  sortOrder Int        @default(0)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  role      Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  feature   AppFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, featureId])
+  @@index([roleId, sortOrder])
+  @@map("role_features")
+}
+
+model RoleFeatureModule {
+  id        String           @id @default(cuid())
+  roleId    String
+  moduleId  String
+  sortOrder Int              @default(0)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  role      Role             @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  module    AppFeatureModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, moduleId])
+  @@index([roleId, sortOrder])
+  @@index([moduleId])
+  @@map("role_feature_modules")
 }
 
 enum CourseLevel {

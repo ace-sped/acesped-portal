@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -17,11 +18,40 @@ import {
   Bell,
   Search,
   ChevronDown,
+  ChevronRight,
   Lock,
   Eye,
   EyeOff,
   AlertCircle,
+  BadgeCheck,
+  GraduationCap,
+  Receipt,
 } from "lucide-react";
+import { useRoleNavigation, type RoleNavItem } from "@/app/hooks/useRoleNavigation";
+import SidebarNavSkeleton from "@/app/components/shared/SidebarNavSkeleton";
+
+const FALLBACK_NAVIGATION: RoleNavItem[] = [
+  { name: "Dashboard", href: "/students", icon: LayoutDashboard },
+  {
+    name: "Academic Fees",
+    href: "/students/academic-fees",
+    icon: Wallet,
+    children: [
+      { name: "Acceptance Fee", href: "/students/academic-fees/acceptance-fee", icon: BadgeCheck },
+      { name: "School Fees", href: "/students/academic-fees/school-fees", icon: GraduationCap },
+      { name: "Other Fees", href: "/students/academic-fees/other-fees", icon: Receipt },
+    ],
+  },
+  {
+    name: "Course Registration",
+    href: "/students/course-registration",
+    icon: BookOpen,
+  },
+  { name: "Results", href: "/students/results", icon: BarChart2 },
+  { name: "Profile", href: "/students/profile", icon: User },
+  { name: "Documents", href: "/students/documents", icon: Folder },
+  { name: "Support", href: "/students/support", icon: LifeBuoy },
+];
 
 interface StudentLayoutProps {
   children: React.ReactNode;
@@ -40,6 +70,9 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const { navigation, loading: loadingNav } = useRoleNavigation({
+    fallback: FALLBACK_NAVIGATION,
+  });
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -47,8 +80,17 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordError, setPasswordError] = useState("");
   const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [openFlyout, setOpenFlyout] = useState<string | null>(null);
+  const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
+  const [mounted, setMounted] = useState(false);
+  const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
+  const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pathname = usePathname();
   const router = useRouter();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const fetchCurrentUser = async () => {
@@ -102,19 +144,37 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
     return currentUser.email.split("@")[0];
   };
 
-  const navigation = [
-    { name: "Dashboard", href: "/students", icon: LayoutDashboard },
-    { name: "Academic Fees", href: "/students/academic-fees", icon: Wallet },
-    {
-      name: "Course Registration",
-      href: "/students/course-registration",
-      icon: BookOpen,
-    },
-    { name: "Results", href: "/students/results", icon: BarChart2 },
-    { name: "Profile", href: "/students/profile", icon: User },
-    { name: "Documents", href: "/students/documents", icon: Folder },
-    { name: "Support", href: "/students/support", icon: LifeBuoy },
-  ];
+  const clearFlyoutClose = () => {
+    if (flyoutCloseTimeout.current) {
+      clearTimeout(flyoutCloseTimeout.current);
+      flyoutCloseTimeout.current = null;
+    }
+  };
+
+  const openNavFlyout = (name: string) => {
+    clearFlyoutClose();
+    const el = flyoutItemRefs.current[name];
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      setFlyoutPos({ top: rect.top, left: rect.right + 4 });
+    }
+    setOpenFlyout(name);
+  };
+
+  const scheduleCloseNavFlyout = () => {
+    clearFlyoutClose();
+    flyoutCloseTimeout.current = setTimeout(() => {
+      setOpenFlyout(null);
+    }, 150);
+  };
+
+  useEffect(() => {
+    return () => clearFlyoutClose();
+  }, []);
+
+  useEffect(() => {
+    setOpenFlyout(null);
+  }, [pathname]);
 
   const handlePasswordChange = async () => {
     setPasswordError("");
@@ -270,24 +330,24 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
       {/* Sidebar */}
       <aside
         className={`fixed top-0 left-0 z-40 h-screen transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          } bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 w-64`}
+          } bg-linear-to-b from-green-900 to-emerald-900 border-r border-green-950 w-64`}
       >
         <div className="h-full flex flex-col">
           {/* Logo */}
-          <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+          <div className="p-6 border-b border-white/20">
             <Link href="/" className="flex items-center">
               <div className="relative">
                 <img
                   src="/images/ace-logo.png"
                   alt="ACE-SPED"
-                  className="h-10 w-10 rounded-full object-contain"
+                  className="h-10 w-10 rounded-full object-contain bg-white/10 ring-2 ring-white/40"
                 />
               </div>
               <div className="ml-3">
-                <h1 className="text-lg font-bold text-gray-900 dark:text-white">
+                <h1 className="text-lg font-bold text-white">
                   ACE Portal
                 </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400">
+                <p className="text-xs text-green-100 font-medium">
                   Student Portal
                 </p>
               </div>
@@ -296,50 +356,129 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
 
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto p-4">
+            {loadingNav ? (
+              <SidebarNavSkeleton tone="dark" count={7} />
+            ) : (
             <ul className="space-y-2">
               {navigation.map((item) => {
                 const Icon = item.icon;
-                const isActive = pathname === item.href;
+                const hasChildren = Boolean(item.children?.length);
+                const isChildActive =
+                  item.children?.some(
+                    (child) => pathname === child.href || pathname.startsWith(`${child.href}/`)
+                  ) ?? false;
+                const isActive = hasChildren
+                  ? isChildActive || pathname === item.href || pathname.startsWith(`${item.href}/`)
+                  : pathname === item.href;
+
+                if (hasChildren) {
+                  const isFlyoutOpen = openFlyout === item.name;
+                  return (
+                    <li
+                      key={item.name}
+                      ref={(el) => {
+                        flyoutItemRefs.current[item.name] = el;
+                      }}
+                      className="relative"
+                      onMouseEnter={() => openNavFlyout(item.name)}
+                      onMouseLeave={scheduleCloseNavFlyout}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => openNavFlyout(item.name)}
+                        className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${
+                          isActive
+                            ? "bg-white text-green-800 shadow-sm"
+                            : "text-white hover:bg-white/15"
+                        }`}
+                        aria-expanded={isFlyoutOpen}
+                        aria-haspopup="menu"
+                      >
+                        <span className="flex items-center">
+                          <Icon className={`h-5 w-5 mr-3 ${isActive ? "text-green-700" : "text-white"}`} />
+                          <span className="font-semibold">{item.name}</span>
+                        </span>
+                        <ChevronRight
+                          className={`h-4 w-4 transition-transform ${isFlyoutOpen ? "translate-x-0.5" : ""} ${isActive ? "text-green-700" : "text-white"}`}
+                        />
+                      </button>
+
+                      {mounted && isFlyoutOpen && createPortal(
+                        <div
+                          className="fixed z-50 w-52 rounded-lg border border-green-800 bg-green-900 shadow-xl py-2"
+                          style={{ left: flyoutPos.left, top: flyoutPos.top }}
+                          onMouseEnter={() => openNavFlyout(item.name)}
+                          onMouseLeave={scheduleCloseNavFlyout}
+                          role="menu"
+                        >
+                          {item.children!.map((child) => {
+                            const ChildIcon = child.icon;
+                            const childActive =
+                              pathname === child.href || pathname.startsWith(`${child.href}/`);
+                            return (
+                              <Link
+                                key={child.name}
+                                href={child.href}
+                                role="menuitem"
+                                className={`flex items-center px-4 py-2.5 text-sm transition-colors ${
+                                  childActive
+                                    ? "bg-white text-green-800"
+                                    : "text-white hover:bg-white/15"
+                                }`}
+                              >
+                                <ChildIcon className={`h-4 w-4 mr-3 ${childActive ? "text-green-700" : "text-white"}`} />
+                                <span className="font-semibold">{child.name}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>,
+                        document.body
+                      )}
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={item.name}>
                     <Link
                       href={item.href}
                       className={`flex items-center px-4 py-3 rounded-lg transition-colors ${isActive
-                        ? "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400"
-                        : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                        ? "bg-white text-green-800 shadow-sm"
+                        : "text-white hover:bg-white/15"
                         }`}
                     >
-                      <Icon className="h-5 w-5 mr-3" />
-                      <span className="font-medium">{item.name}</span>
+                      <Icon className={`h-5 w-5 mr-3 ${isActive ? "text-green-700" : "text-white"}`} />
+                      <span className="font-semibold">{item.name}</span>
                     </Link>
                   </li>
                 );
               })}
             </ul>
+            )}
           </nav>
 
           {/* User Profile */}
-          <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+          <div className="p-4 border-t border-white/20">
+            <div className="flex items-center justify-between p-3 bg-white/10 rounded-lg ring-1 ring-white/20">
               <div className="flex items-center min-w-0 flex-1">
                 {loadingUser ? (
-                  <div className="h-8 w-8 bg-gray-300 dark:bg-gray-600 rounded-full animate-pulse" />
+                  <div className="h-8 w-8 bg-white/30 rounded-full animate-pulse" />
                 ) : currentUser?.avatar ? (
                   <img
                     src={currentUser.avatar}
                     alt={getDisplayName()}
-                    className="h-8 w-8 rounded-full object-cover"
+                    className="h-8 w-8 rounded-full object-cover ring-2 ring-white/50"
                   />
                 ) : (
-                  <div className="h-8 w-8 bg-linear-to-br from-emerald-500 to-green-600 rounded-full flex items-center justify-center text-white font-medium text-sm">
+                  <div className="h-8 w-8 bg-white text-green-800 rounded-full flex items-center justify-center font-bold text-sm">
                     {getInitials()}
                   </div>
                 )}
                 <div className="ml-3 min-w-0 flex-1">
-                  <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+                  <p className="text-sm font-semibold text-white truncate">
                     {loadingUser ? "..." : getDisplayName()}
                   </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  <p className="text-xs text-green-100 truncate">
                     {loadingUser
                       ? "..."
                       : currentUser?.email || "student@aceportal.com"}
@@ -355,7 +494,7 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
                     console.error("Logout failed:", error);
                   }
                 }}
-                className="text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors ml-2 shrink-0"
+                className="text-white/80 hover:text-white hover:bg-white/15 rounded-md p-1.5 transition-colors ml-2 shrink-0"
                 title="Logout"
               >
                 <LogOut className="h-5 w-5" />
