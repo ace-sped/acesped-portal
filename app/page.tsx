@@ -227,10 +227,10 @@ export default function Home() {
     : fallbackPrograms;
 
   const stats = [
-    { label: 'Students Enrolled', value: '25,000+', icon: Users },
-    { label: 'Expert Faculty', value: '1,200+', icon: Award },
-    { label: 'Research Projects', value: '500+', icon: Microscope },
-    { label: 'Global Partners', value: '150+', icon: Globe },
+    { label: 'Students Enrolled', value: '401+', icon: Users },
+    { label: 'Number of Resource Persons', value: '105+', icon: Award },
+    { label: 'Research Projects', value: '200+', icon: Microscope },
+    { label: 'Global Partners', value: '20+', icon: Globe },
   ];
 
 

@@ -85,22 +85,22 @@ export default function AboutPage() {
 
   const achievements = [
     {
-      metric: '25,000+',
+      metric: '401+',
       label: 'Students Enrolled',
       icon: GraduationCap,
     },
     {
-      metric: '1,200+',
-      label: 'Expert Faculty',
+      metric: '100+',
+      label: 'Number of Resource Persons',
       icon: Users,
     },
     {
-      metric: '500+',
+      metric: '200+',
       label: 'Research Projects',
       icon: Microscope,
     },
     {
-      metric: '150+',
+      metric: '20+',
       label: 'Global Partners',
       icon: Globe,
     },
