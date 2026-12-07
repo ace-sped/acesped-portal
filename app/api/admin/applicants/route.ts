@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// PATCH update a single application (status and/or payment reference)
+// PATCH update a single application (status, payment reference, and/or basic profile fields)
 export async function PATCH(request: NextRequest) {
   try {
     // TODO: Add authentication/authorization checks
@@ -63,6 +63,24 @@ export async function PATCH(request: NextRequest) {
         ? body.paymentReference.trim()
         : ''
       : undefined;
+    const profileFields = [
+      'firstname',
+      'surname',
+      'email',
+      'phoneNumber',
+      'programChoice',
+      'programType',
+      'modeOfStudy',
+      'admissionSession',
+    ] as const;
+    const profileUpdates: Partial<Record<(typeof profileFields)[number], string>> = {};
+    for (const field of profileFields) {
+      if (Object.prototype.hasOwnProperty.call(body, field)) {
+        const value = typeof body[field] === 'string' ? body[field].trim() : '';
+        profileUpdates[field] = value;
+      }
+    }
+    const hasProfileUpdate = Object.keys(profileUpdates).length > 0;
 
     if (!id) {
       return NextResponse.json(
@@ -71,11 +89,11 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    if (!status && !hasPaymentReferenceUpdate) {
+    if (!status && !hasPaymentReferenceUpdate && !hasProfileUpdate) {
       return NextResponse.json(
         {
           success: false,
-          message: 'Provide status and/or paymentReference to update.',
+          message: 'Provide status, paymentReference, and/or profile fields to update.',
         },
         { status: 400 }
       );
@@ -149,6 +167,26 @@ export async function PATCH(request: NextRequest) {
       data.paymentReference = paymentReference || '';
       if (paymentReference) {
         data.paymentMethod = existing.paymentMethod || 'Paystack';
+      }
+    }
+
+    for (const [field, value] of Object.entries(profileUpdates)) {
+      (data as Record<string, string>)[field] = value;
+    }
+
+    if (typeof profileUpdates.email === 'string' && profileUpdates.email) {
+      const emailTaken = await prisma.application.findFirst({
+        where: {
+          id: { not: id },
+          email: { equals: profileUpdates.email, mode: 'insensitive' },
+        },
+        select: { id: true },
+      });
+      if (emailTaken) {
+        return NextResponse.json(
+          { success: false, message: 'Another application already uses this email' },
+          { status: 409 }
+        );
       }
     }
 

@@ -95,7 +95,17 @@ function feeTypeTone(type: FeeType) {
   }
 }
 
-export default function ManageFeesPage() {
+type ManageFeesScreenProps = {
+  initialFeeType?: FeeType | 'ALL';
+  title?: string;
+  description?: string;
+};
+
+export function ManageFeesScreen({
+  initialFeeType = 'ALL',
+  title = 'Manage Fees',
+  description = 'Set acceptance, school, application, and other fees per programme.',
+}: ManageFeesScreenProps) {
   const [fees, setFees] = useState<ProgramFee[]>([]);
   const [programs, setPrograms] = useState<ProgramOption[]>([]);
   const [sessions, setSessions] = useState<string[]>([]);
@@ -103,11 +113,15 @@ export default function ManageFeesPage() {
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterProgramId, setFilterProgramId] = useState('ALL');
-  const [filterFeeType, setFilterFeeType] = useState('ALL');
+  const [filterFeeType, setFilterFeeType] = useState<string>(initialFeeType);
   const [filterSession, setFilterSession] = useState('ALL');
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<FeeForm>(EMPTY_FORM);
+  const [form, setForm] = useState<FeeForm>({
+    ...EMPTY_FORM,
+    feeType: initialFeeType === 'ALL' ? 'ACCEPTANCE' : initialFeeType,
+  });
+  const lockFeeType = initialFeeType !== 'ALL';
 
   const loadFees = async () => {
     try {
@@ -180,6 +194,7 @@ export default function ManageFeesPage() {
     setForm({
       ...EMPTY_FORM,
       programId: filterProgramId !== 'ALL' ? filterProgramId : '',
+      feeType: lockFeeType ? (initialFeeType as FeeType) : EMPTY_FORM.feeType,
     });
     setFormOpen(true);
   };
@@ -269,7 +284,7 @@ export default function ManageFeesPage() {
   };
 
   return (
-    <DeputyCenterLeaderLayout>
+    <>
       <div className="mx-auto w-full max-w-[1600px]">
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="flex items-start gap-3">
@@ -277,10 +292,8 @@ export default function ManageFeesPage() {
               <Wallet className="h-5 w-5 text-emerald-700" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Manage Fees</h1>
-              <p className="mt-1 text-sm text-gray-500">
-                Set acceptance, school, application, and other fees per programme.
-              </p>
+              <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
+              <p className="mt-1 text-sm text-gray-500">{description}</p>
             </div>
           </div>
           <button
@@ -335,7 +348,8 @@ export default function ManageFeesPage() {
           <select
             value={filterFeeType}
             onChange={(event) => setFilterFeeType(event.target.value)}
-            className="h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+            disabled={lockFeeType}
+            className="h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:bg-gray-50 disabled:text-gray-500"
           >
             <option value="ALL">All fee types</option>
             {FEE_TYPE_OPTIONS.map((option) => (
@@ -481,9 +495,9 @@ export default function ManageFeesPage() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
           <form
             onSubmit={(event) => void saveFee(event)}
-            className="my-6 w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl"
+            className="my-6 flex max-h-[80vh] w-[60%] min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-6 py-5">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-gray-100 px-6 py-5">
               <div>
                 <h2 className="text-xl font-bold text-gray-900">
                   {editingId ? 'Edit Fee' : 'Add Fee'}
@@ -502,129 +516,132 @@ export default function ManageFeesPage() {
               </button>
             </div>
 
-            <div className="space-y-4 px-6 py-5">
-              <label className="block text-sm font-semibold text-gray-900">
-                Fee type
-                <select
-                  value={form.feeType}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      feeType: event.target.value as FeeType,
-                      programId:
-                        event.target.value === 'SCHOOL' ? current.programId : '',
-                    }))
-                  }
-                  className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                >
-                  {FEE_TYPE_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block text-sm font-semibold text-gray-900">
-                Session
-                <select
-                  value={form.session}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, session: event.target.value }))
-                  }
-                  className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                >
-                  {sessionOptions.map((session) => (
-                    <option key={session} value={session}>
-                      {session === 'ALL' ? 'All sessions' : session}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {form.feeType === 'SCHOOL' && (
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-semibold text-gray-900">
-                  Programme
+                  Fee type
                   <select
-                    required
-                    value={form.programId}
+                    value={form.feeType}
+                    disabled={lockFeeType}
                     onChange={(event) =>
-                      setForm((current) => ({ ...current, programId: event.target.value }))
+                      setForm((current) => ({
+                        ...current,
+                        feeType: event.target.value as FeeType,
+                        programId:
+                          event.target.value === 'SCHOOL' ? current.programId : '',
+                      }))
                     }
-                    className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:bg-gray-50 disabled:text-gray-500"
                   >
-                    <option value="">Select programme</option>
-                    {programs.map((program) => (
-                      <option key={program.id} value={program.id}>
-                        {program.title} ({program.level})
+                    {FEE_TYPE_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
                       </option>
                     ))}
                   </select>
                 </label>
-              )}
 
-              {form.feeType === 'OTHER' && (
                 <label className="block text-sm font-semibold text-gray-900">
-                  Fee label
-                  <input
-                    value={form.label}
+                  Session
+                  <select
+                    value={form.session}
                     onChange={(event) =>
-                      setForm((current) => ({ ...current, label: event.target.value }))
+                      setForm((current) => ({ ...current, session: event.target.value }))
                     }
-                    placeholder="e.g. Hostel Fee"
+                    className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                  >
+                    {sessionOptions.map((session) => (
+                      <option key={session} value={session}>
+                        {session === 'ALL' ? 'All sessions' : session}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {form.feeType === 'SCHOOL' && (
+                  <label className="block text-sm font-semibold text-gray-900 sm:col-span-2">
+                    Programme
+                    <select
+                      required
+                      value={form.programId}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, programId: event.target.value }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    >
+                      <option value="">Select programme</option>
+                      {programs.map((program) => (
+                        <option key={program.id} value={program.id}>
+                          {program.title} ({program.level})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {form.feeType === 'OTHER' && (
+                  <label className="block text-sm font-semibold text-gray-900 sm:col-span-2">
+                    Fee label
+                    <input
+                      value={form.label}
+                      onChange={(event) =>
+                        setForm((current) => ({ ...current, label: event.target.value }))
+                      }
+                      placeholder="e.g. Hostel Fee"
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    />
+                  </label>
+                )}
+
+                <label className="block text-sm font-semibold text-gray-900">
+                  Amount (NGN)
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.amount}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, amount: event.target.value }))
+                    }
+                    placeholder="e.g. 26000"
                     className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
                   />
                 </label>
-              )}
 
-              <label className="block text-sm font-semibold text-gray-900">
-                Amount (NGN)
-                <input
-                  required
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={form.amount}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, amount: event.target.value }))
-                  }
-                  placeholder="e.g. 26000"
-                  className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                />
-              </label>
+                <label className="block text-sm font-semibold text-gray-900">
+                  Status
+                  <select
+                    value={form.isActive ? 'ACTIVE' : 'INACTIVE'}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        isActive: event.target.value === 'ACTIVE',
+                      }))
+                    }
+                    className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                  >
+                    <option value="ACTIVE">Active</option>
+                    <option value="INACTIVE">Inactive</option>
+                  </select>
+                </label>
 
-              <label className="block text-sm font-semibold text-gray-900">
-                Status
-                <select
-                  value={form.isActive ? 'ACTIVE' : 'INACTIVE'}
-                  onChange={(event) =>
-                    setForm((current) => ({
-                      ...current,
-                      isActive: event.target.value === 'ACTIVE',
-                    }))
-                  }
-                  className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                >
-                  <option value="ACTIVE">Active</option>
-                  <option value="INACTIVE">Inactive</option>
-                </select>
-              </label>
-
-              <label className="block text-sm font-semibold text-gray-900">
-                Description
-                <textarea
-                  value={form.description}
-                  onChange={(event) =>
-                    setForm((current) => ({ ...current, description: event.target.value }))
-                  }
-                  rows={3}
-                  placeholder="Optional notes about this fee"
-                  className="mt-1 w-full resize-y rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                />
-              </label>
+                <label className="block text-sm font-semibold text-gray-900 sm:col-span-2">
+                  Description
+                  <textarea
+                    value={form.description}
+                    onChange={(event) =>
+                      setForm((current) => ({ ...current, description: event.target.value }))
+                    }
+                    rows={3}
+                    placeholder="Optional notes about this fee"
+                    className="mt-1 w-full resize-y rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                  />
+                </label>
+              </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-gray-100 px-6 py-4">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-gray-100 px-6 py-4">
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
@@ -644,6 +661,14 @@ export default function ManageFeesPage() {
           </form>
         </div>
       )}
+    </>
+  );
+}
+
+export default function ManageFeesPage() {
+  return (
+    <DeputyCenterLeaderLayout>
+      <ManageFeesScreen />
     </DeputyCenterLeaderLayout>
   );
 }

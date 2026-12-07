@@ -423,24 +423,28 @@ model SkillApplication {
 }
 
 model Student {
-  id                 String                      @id @default(cuid())
-  applicationId      String?                     @unique
-  matricNumber       String?                     @unique
-  registrationNumber String?                     @unique
-  password           String?
-  status             StudentStatus               @default(ACTIVE)
-  createdAt          DateTime                    @default(now())
-  updatedAt          DateTime                    @updatedAt
-  documents          StudentDocument[]
-  education          StudentEducationHistory[]
-  employment         StudentEmploymentHistory[]
-  medical            StudentMedicalHistory?
-  nextOfKin          StudentNextOfKin[]
-  personalInfo       StudentPersonalInfo?
-  programmes         StudentProgramme[]
-  sponsors           StudentSponsor[]
-  application        Application?                @relation(fields: [applicationId], references: [id])
-  registrations      StudentCourseRegistration[]
+  id                       String                      @id @default(cuid())
+  applicationId            String?                     @unique
+  matricNumber             String?                     @unique
+  registrationNumber       String?                     @unique
+  password                 String?
+  status                   StudentStatus               @default(ACTIVE)
+  schoolFeePaid            Boolean                     @default(false)
+  schoolPaidAt             DateTime?
+  schoolPaymentReference   String?
+  schoolPaymentProof       String?
+  createdAt                DateTime                    @default(now())
+  updatedAt                DateTime                    @updatedAt
+  documents                StudentDocument[]
+  education                StudentEducationHistory[]
+  employment               StudentEmploymentHistory[]
+  medical                  StudentMedicalHistory?
+  nextOfKin                StudentNextOfKin[]
+  personalInfo             StudentPersonalInfo?
+  programmes               StudentProgramme[]
+  sponsors                 StudentSponsor[]
+  application              Application?                @relation(fields: [applicationId], references: [id])
+  registrations            StudentCourseRegistration[]
 
   @@map("students")
 }

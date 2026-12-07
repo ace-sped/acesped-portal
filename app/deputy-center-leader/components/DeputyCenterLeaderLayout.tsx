@@ -9,7 +9,7 @@ import {
   LogOut, Menu, X, ChevronDown, ChevronRight,
   Bell, User, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList, Wallet
 } from 'lucide-react';
-import { useRoleNavigation, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
+import { useRoleNavigation, type RoleNavChild, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
 import SidebarNavSkeleton from '@/app/components/shared/SidebarNavSkeleton';
 
 const FALLBACK_NAVIGATION: RoleNavItem[] = [
@@ -22,6 +22,16 @@ const FALLBACK_NAVIGATION: RoleNavItem[] = [
       { name: 'Users', href: '/deputy-center-leader/users', icon: Users },
       { name: 'Manage Team', href: '/deputy-center-leader/team', icon: UserCircle },
       { name: 'Lecturers', href: '/deputy-center-leader/lecturers', icon: Users },
+      {
+        name: 'Manage Fees',
+        href: '/deputy-center-leader/manage-fees',
+        icon: Wallet,
+        children: [
+          { name: 'Acceptance Fee', href: '/deputy-center-leader/manage-fees/acceptance-fee', icon: Wallet },
+          { name: 'School Fees', href: '/deputy-center-leader/manage-fees/school-fees', icon: Wallet },
+          { name: 'Other Fees', href: '/deputy-center-leader/manage-fees/other-fees', icon: Wallet },
+        ],
+      },
     ],
   },
   {
@@ -36,13 +46,133 @@ const FALLBACK_NAVIGATION: RoleNavItem[] = [
   },
   { name: 'Students', href: '/deputy-center-leader/students', icon: GraduationCap },
   { name: 'All Students', href: '/deputy-center-leader/all-students', icon: GraduationCap },
-  { name: 'Manage Fees', href: '/deputy-center-leader/manage-fees', icon: Wallet },
   { name: 'Recommendations', href: '/deputy-center-leader/recommendation', icon: FileText },
   { name: 'Statement of Results', href: '/deputy-center-leader/statement-of-results', icon: FileText },
   { name: 'Manage News', href: '/deputy-center-leader/news', icon: Newspaper },
   { name: 'Profile', href: '/deputy-center-leader/profile', icon: User },
   { name: 'Settings', href: '/deputy-center-leader/settings', icon: Settings },
 ];
+
+function isNavTreeActive(item: RoleNavChild, pathname: string): boolean {
+  if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
+  return item.children?.some((child) => isNavTreeActive(child, pathname)) ?? false;
+}
+
+function NavFlyoutItem({
+  item,
+  pathname,
+  onNavigate,
+  keepParentOpen,
+}: {
+  item: RoleNavChild;
+  pathname: string;
+  onNavigate?: () => void;
+  keepParentOpen?: () => void;
+}) {
+  const ChildIcon = item.icon;
+  const hasChildren = Boolean(item.children?.length);
+  const childActive = isNavTreeActive(item, pathname);
+  const [nestedOpen, setNestedOpen] = useState(false);
+  const [nestedPos, setNestedPos] = useState({ top: 0, left: 0 });
+  const rowRef = useRef<HTMLDivElement | null>(null);
+  const nestedCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearNestedClose = () => {
+    if (nestedCloseTimeout.current) {
+      clearTimeout(nestedCloseTimeout.current);
+      nestedCloseTimeout.current = null;
+    }
+  };
+
+  const openNested = () => {
+    clearNestedClose();
+    keepParentOpen?.();
+    const el = rowRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      setNestedPos({ top: rect.top, left: rect.right + 4 });
+    }
+    setNestedOpen(true);
+  };
+
+  const scheduleCloseNested = () => {
+    clearNestedClose();
+    nestedCloseTimeout.current = setTimeout(() => {
+      setNestedOpen(false);
+    }, 120);
+  };
+
+  useEffect(() => {
+    return () => clearNestedClose();
+  }, []);
+
+  if (!hasChildren) {
+    return (
+      <Link
+        href={item.href}
+        role="menuitem"
+        onClick={onNavigate}
+        className={`flex items-center px-4 py-2.5 text-sm transition-colors ${
+          childActive ? 'bg-white text-green-800' : 'text-white hover:bg-white/15'
+        }`}
+      >
+        <ChildIcon className={`h-4 w-4 mr-3 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
+        <span className="font-semibold">{item.name}</span>
+      </Link>
+    );
+  }
+
+  return (
+    <div
+      ref={rowRef}
+      className="relative"
+      onMouseEnter={openNested}
+      onMouseLeave={scheduleCloseNested}
+    >
+      <button
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={nestedOpen}
+        onClick={openNested}
+        className={`flex w-full items-center justify-between px-4 py-2.5 text-sm transition-colors ${
+          childActive ? 'bg-white text-green-800' : 'text-white hover:bg-white/15'
+        }`}
+      >
+        <span className="flex items-center min-w-0">
+          <ChildIcon className={`h-4 w-4 mr-3 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
+          <span className="font-semibold truncate">{item.name}</span>
+        </span>
+        <ChevronRight className={`h-3.5 w-3.5 ml-2 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
+      </button>
+
+      {nestedOpen &&
+        createPortal(
+          <div
+            className="fixed z-[60] min-w-52 w-56 rounded-lg border border-green-800 bg-green-900 shadow-xl py-2"
+            style={{ left: nestedPos.left, top: nestedPos.top }}
+            onMouseEnter={openNested}
+            onMouseLeave={scheduleCloseNested}
+            role="menu"
+          >
+            {item.children!.map((nested) => (
+              <NavFlyoutItem
+                key={nested.name}
+                item={nested}
+                pathname={pathname}
+                onNavigate={onNavigate}
+                keepParentOpen={() => {
+                  keepParentOpen?.();
+                  openNested();
+                }}
+              />
+            ))}
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}
 
 interface DeputyCenterLeaderLayoutProps {
   children: React.ReactNode;
@@ -179,7 +309,8 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
               {navigation.map((item) => {
                 const Icon = item.icon;
                 const hasChildren = Boolean(item.children?.length);
-                const isChildActive = item.children?.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`)) ?? false;
+                const isChildActive =
+                  item.children?.some((child) => isNavTreeActive(child, pathname)) ?? false;
                 const isActive = hasChildren
                   ? isChildActive
                   : pathname === item.href || (item.href !== '/deputy-center-leader' && pathname.startsWith(`${item.href}/`));
@@ -221,24 +352,18 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
                           onMouseLeave={scheduleCloseNavFlyout}
                           role="menu"
                         >
-                          {item.children!.map((child) => {
-                            const ChildIcon = child.icon;
-                            const childActive = pathname === child.href || pathname.startsWith(`${child.href}/`);
-                            return (
-                              <Link
-                                key={child.name}
-                                href={child.href}
-                                role="menuitem"
-                                className={`flex items-center px-4 py-2.5 text-sm transition-colors ${childActive
-                                  ? 'bg-white text-green-800'
-                                  : 'text-white hover:bg-white/15'
-                                  }`}
-                              >
-                                <ChildIcon className={`h-4 w-4 mr-3 ${childActive ? 'text-green-700' : 'text-white'}`} />
-                                <span className="font-semibold">{child.name}</span>
-                              </Link>
-                            );
-                          })}
+                          {item.children!.map((child) => (
+                            <NavFlyoutItem
+                              key={child.name}
+                              item={child}
+                              pathname={pathname}
+                              onNavigate={() => {
+                                setOpenFlyout(null);
+                                if (window.innerWidth < 768) setSidebarOpen(false);
+                              }}
+                              keepParentOpen={() => openNavFlyout(item.name)}
+                            />
+                          ))}
                         </div>,
                         document.body
                       )}

@@ -33,6 +33,7 @@ export type RoleNavChild = {
   name: string;
   href: string;
   icon: LucideIcon;
+  children?: RoleNavChild[];
 };
 
 export type RoleNavItem = {
@@ -114,6 +115,7 @@ function mapModules(modules: NavFeatureModule[]): RoleNavChild[] {
     name: module.name,
     href: module.route,
     icon: iconFor(module.name),
+    ...(module.children?.length ? { children: mapModules(module.children) } : {}),
   }));
 }
 
@@ -132,11 +134,18 @@ export function featuresToNavItems(features: NavFeature[]): RoleNavItem[] {
 /** Flatten MENU children for layouts that only render a flat list. */
 export function flattenNavItems(items: RoleNavItem[]): RoleNavItem[] {
   const result: RoleNavItem[] = [];
-  for (const item of items) {
-    if (item.children?.length) {
-      for (const child of item.children) {
+  const walkChildren = (children: RoleNavChild[]) => {
+    for (const child of children) {
+      if (child.children?.length) {
+        walkChildren(child.children);
+      } else {
         result.push({ name: child.name, href: child.href, icon: child.icon });
       }
+    }
+  };
+  for (const item of items) {
+    if (item.children?.length) {
+      walkChildren(item.children);
     } else {
       result.push(item);
     }

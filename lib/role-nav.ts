@@ -1,5 +1,10 @@
 import { prisma } from '@/lib/prisma';
-import { ROLE_DASHBOARD_ROUTES, buildModuleTree, type ModuleInput } from '@/lib/app-features';
+import {
+  ROLE_DASHBOARD_ROUTES,
+  buildModuleTree,
+  collectModuleIds,
+  type ModuleInput,
+} from '@/lib/app-features';
 
 export type NavFeatureModule = {
   id?: string;
@@ -29,10 +34,12 @@ export const MODULE_PATH_BY_NAME: Record<string, string> = {
   'App Roles': '/app-roles',
   'All Students': '/all-students',
   Students: '/students',
+  'Students Fees': '/students',
   'Manage Fees': '/manage-fees',
-  'Acceptance Fee': '/academic-fees/acceptance-fee',
-  'School Fees': '/academic-fees/school-fees',
-  'Other Fees': '/academic-fees/other-fees',
+  'Acceptance Fee': '/manage-fees/acceptance-fee',
+  'Acceptance Fees': '/manage-fees/acceptance-fee',
+  'School Fees': '/manage-fees/school-fees',
+  'Other Fees': '/manage-fees/other-fees',
 };
 
 export function remapFeatureRoute(route: string, dashboardRoute: string): string {
@@ -126,7 +133,6 @@ export async function getOrderedNavFeaturesForRole(roleKey: string): Promise<{
     role.dashboardRoute || ROLE_DASHBOARD_ROUTES[role.role] || `/${role.role.toLowerCase()}`;
 
   const selectedModuleIds = new Set(role.featureModules.map((item) => item.moduleId));
-  const hasModuleSelections = selectedModuleIds.size > 0;
 
   const features = role.features
     .map((link) => link.feature)
@@ -134,8 +140,16 @@ export async function getOrderedNavFeaturesForRole(roleKey: string): Promise<{
     .map((feature) => {
       const route = remapFeatureRoute(feature.route, dashboardRoute);
       const tree = buildModuleTree(feature.modules || []);
-      // Backward compatible: if role has no module rows yet, show all nested modules.
-      const allowed = hasModuleSelections ? selectedModuleIds : null;
+      const featureModuleIds = collectModuleIds(tree);
+      const selectedForFeature = featureModuleIds.filter((id) => selectedModuleIds.has(id));
+      // Super Admin sees every nested menu under a selected feature.
+      // Other roles: if a feature has no saved nested selections, show all of its menus.
+      const allowed =
+        role.role === 'SUPER_ADMIN' ||
+        selectedModuleIds.size === 0 ||
+        selectedForFeature.length === 0
+          ? null
+          : selectedModuleIds;
       return {
         id: feature.id,
         slug: feature.slug,

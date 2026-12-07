@@ -133,7 +133,7 @@ const EMPTY_FORM: RoleForm = {
   moduleIds: [],
 };
 
-export default function AppRolesPage() {
+export function AppRolesScreen() {
   const [roles, setRoles] = useState<AppRole[]>([]);
   const [features, setFeatures] = useState<AppFeatureOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -418,7 +418,7 @@ export default function AppRolesPage() {
   };
 
   return (
-    <AdminLayout>
+    <>
       <div className="-mx-4 -mt-6 -mb-12 min-h-[calc(100vh-4.5rem)] bg-[#f3faf6] px-4 py-6 sm:-mx-6 sm:-mt-8 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
         <div className="mx-auto max-w-6xl space-y-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -743,6 +743,14 @@ export default function AppRolesPage() {
           </form>
         </div>
       )}
+    </>
+  );
+}
+
+export default function AppRolesPage() {
+  return (
+    <AdminLayout>
+      <AppRolesScreen />
     </AdminLayout>
   );
 }

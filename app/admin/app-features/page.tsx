@@ -282,13 +282,33 @@ function countNestedModules(modules: ModuleNode[]): number {
   );
 }
 
+function isMenuType(type: string | undefined) {
+  return String(type || '').toLowerCase() === 'menu';
+}
+
 function modulesLabel(feature: AppFeature) {
-  if (feature.type !== 'Menu' || feature.modules.length === 0) return null;
+  if (feature.modules.length === 0) return null;
   const nested = countNestedModules(feature.modules);
   if (nested > 0) {
     return `${feature.modules.length} module${feature.modules.length === 1 ? '' : 's'} · ${nested} nested`;
   }
   return `${feature.modules.length} module${feature.modules.length === 1 ? '' : 's'}`;
+}
+
+function ModuleNames({ modules, depth = 0 }: { modules: ModuleNode[]; depth?: number }) {
+  if (!modules.length) return null;
+  return (
+    <ul className={depth === 0 ? 'mt-0.5 space-y-0.5 text-gray-500' : 'mt-0.5 space-y-0.5 pl-3'}>
+      {modules.map((module, index) => (
+        <li key={`${module.name}-${index}`}>
+          {module.name}
+          {module.children?.length ? (
+            <ModuleNames modules={module.children} depth={depth + 1} />
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function updateModuleTree(
@@ -307,7 +327,7 @@ function updateModuleTree(
   }));
 }
 
-export default function AppFeaturesPage() {
+export function AppFeaturesScreen() {
   const [features, setFeatures] = useState<AppFeature[]>(INITIAL_FEATURES);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -330,7 +350,7 @@ export default function AppFeaturesPage() {
           name: feature.name,
           description: feature.description || '',
           route: feature.route,
-          type: feature.type === 'Menu' ? 'Menu' : 'Page',
+          type: isMenuType(feature.type) ? 'Menu' : 'Page',
           status: feature.status === 'Inactive' ? 'Inactive' : 'Active',
           modules: feature.modules || [],
         }))
@@ -594,7 +614,7 @@ export default function AppFeaturesPage() {
     });
 
   return (
-    <AdminLayout>
+    <>
       <div className="-mx-4 -mt-6 -mb-12 min-h-[calc(100vh-4.5rem)] bg-[#f3faf6] px-4 py-6 sm:-mx-6 sm:-mt-8 sm:px-6 lg:-mx-8 lg:px-8 xl:-mx-10 xl:px-10">
         <div className="mx-auto max-w-6xl space-y-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -688,7 +708,7 @@ export default function AppFeaturesPage() {
                         <td className="px-4 py-4">
                           <span
                             className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              feature.type === 'Menu'
+                              isMenuType(feature.type)
                                 ? 'bg-violet-100 text-violet-600'
                                 : 'bg-blue-100 text-blue-600'
                             }`}
@@ -700,9 +720,7 @@ export default function AppFeaturesPage() {
                           {modulesLabel(feature) ? (
                             <div>
                               <p className="font-semibold text-gray-800">{modulesLabel(feature)}</p>
-                              <p className="mt-0.5 text-gray-500">
-                                {feature.modules.map((module) => module.name).join(', ')}
-                              </p>
+                              <ModuleNames modules={feature.modules} />
                             </div>
                           ) : (
                             <span className="text-gray-400">—</span>
@@ -908,6 +926,14 @@ export default function AppFeaturesPage() {
           </form>
         </div>
       )}
+    </>
+  );
+}
+
+export default function AppFeaturesPage() {
+  return (
+    <AdminLayout>
+      <AppFeaturesScreen />
     </AdminLayout>
   );
 }

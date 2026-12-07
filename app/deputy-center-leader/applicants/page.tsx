@@ -13,6 +13,7 @@ import {
   ClipboardList,
   Search,
   Eye,
+  Pencil,
   Filter,
   X,
   Calendar,
@@ -192,6 +193,20 @@ export default function DeputyCenterLeaderApplicantsPage() {
   const [pdfObjectUrl, setPdfObjectUrl] = useState<string | null>(null);
   const [sendingInvite, setSendingInvite] = useState(false);
   const [showInviteSuccessModal, setShowInviteSuccessModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editForm, setEditForm] = useState({
+    firstname: '',
+    surname: '',
+    email: '',
+    phoneNumber: '',
+    status: 'PENDING' as Applicant['status'],
+    paymentReference: '',
+    programChoice: '',
+    programType: '',
+    modeOfStudy: '',
+    admissionSession: '',
+  });
   const router = useRouter();
 
   useEffect(() => {
@@ -307,6 +322,92 @@ export default function DeputyCenterLeaderApplicantsPage() {
     setShowDetailModal(false);
     setSelectedApplication(null);
     router.push('/deputy-center-leader/admission-exercise');
+  };
+
+  const openEditModal = (application: Applicant) => {
+    setSelectedApplication(application);
+    setEditForm({
+      firstname: application.firstname || '',
+      surname: application.surname || '',
+      email: application.email || '',
+      phoneNumber: application.phoneNumber || '',
+      status: application.status,
+      paymentReference: application.paymentReference || '',
+      programChoice: application.programChoice || '',
+      programType: application.programType || '',
+      modeOfStudy: application.modeOfStudy || '',
+      admissionSession: application.admissionSession || '',
+    });
+    setShowEditModal(true);
+  };
+
+  const handleEditSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedApplication) return;
+
+    const firstname = editForm.firstname.trim();
+    const surname = editForm.surname.trim();
+    const email = editForm.email.trim();
+    const phoneNumber = editForm.phoneNumber.trim();
+    if (!firstname || !surname || !email) {
+      toast.error('First name, surname, and email are required');
+      return;
+    }
+
+    try {
+      setSavingEdit(true);
+      const response = await fetch('/api/admin/applicants', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: selectedApplication.id,
+          firstname,
+          surname,
+          email,
+          phoneNumber,
+          status: editForm.status,
+          paymentReference: editForm.paymentReference.trim(),
+          programChoice: editForm.programChoice.trim(),
+          programType: editForm.programType.trim(),
+          modeOfStudy: editForm.modeOfStudy.trim(),
+          admissionSession: editForm.admissionSession.trim(),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Failed to update application');
+      }
+
+      const updated = {
+        ...selectedApplication,
+        ...(data.application || {}),
+        firstname,
+        surname,
+        email,
+        phoneNumber,
+        status: editForm.status,
+        paymentReference: editForm.paymentReference.trim(),
+        programChoice: editForm.programChoice.trim(),
+        programType: editForm.programType.trim(),
+        modeOfStudy: editForm.modeOfStudy.trim(),
+        admissionSession: editForm.admissionSession.trim(),
+      } as Applicant;
+
+      setApplications((prev) =>
+        prev.map((app) => (app.id === selectedApplication.id ? updated : app))
+      );
+      setFilteredApplications((prev) =>
+        prev.map((app) => (app.id === selectedApplication.id ? updated : app))
+      );
+      setSelectedApplication(updated);
+      setShowEditModal(false);
+      toast.success('Applicant updated');
+    } catch (err) {
+      console.error('Error updating application:', err);
+      toast.error(err instanceof Error ? err.message : 'Failed to update application');
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -795,6 +896,14 @@ export default function DeputyCenterLeaderApplicantsPage() {
                             title="View Details"
                           >
                             <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(application)}
+                            className="p-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 rounded-lg transition-colors"
+                            title="Edit Applicant"
+                          >
+                            <Pencil className="h-4 w-4" />
                           </button>
                           <button
                             type="button"
@@ -1548,6 +1657,183 @@ export default function DeputyCenterLeaderApplicantsPage() {
             </div>
           </div>
         )}
+        {showEditModal && selectedApplication && (
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
+            <form
+              onSubmit={(event) => void handleEditSave(event)}
+              className="my-6 flex max-h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-gray-900"
+            >
+              <div className="flex shrink-0 items-start justify-between gap-4 border-b border-gray-100 px-6 py-5 dark:border-gray-800">
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">Edit Applicant</h2>
+                  <p className="mt-1 text-sm text-gray-500">
+                    Update applicant details for {selectedApplication.applicationNumber || 'this application'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  aria-label="Close"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                    First name
+                    <input
+                      required
+                      value={editForm.firstname}
+                      onChange={(event) =>
+                        setEditForm((current) => ({ ...current, firstname: event.target.value }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                    Surname
+                    <input
+                      required
+                      value={editForm.surname}
+                      onChange={(event) =>
+                        setEditForm((current) => ({ ...current, surname: event.target.value }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                    Email
+                    <input
+                      required
+                      type="email"
+                      value={editForm.email}
+                      onChange={(event) =>
+                        setEditForm((current) => ({ ...current, email: event.target.value }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                    Phone number
+                    <input
+                      value={editForm.phoneNumber}
+                      onChange={(event) =>
+                        setEditForm((current) => ({ ...current, phoneNumber: event.target.value }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                    Status
+                    <select
+                      value={editForm.status}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          status: event.target.value as Applicant['status'],
+                        }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    >
+                      <option value="PENDING">Pending</option>
+                      <option value="UNDER_REVIEW">Under Review</option>
+                      <option value="AWAITING_PAYMENT">Awaiting Payment</option>
+                      <option value="APPROVED">Approved</option>
+                      <option value="REJECTED">Rejected</option>
+                    </select>
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                    Payment reference
+                    <input
+                      value={editForm.paymentReference}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          paymentReference: event.target.value,
+                        }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 font-mono text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white sm:col-span-2">
+                    Programme choice
+                    <input
+                      value={editForm.programChoice}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          programChoice: event.target.value,
+                        }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                    Programme type
+                    <input
+                      value={editForm.programType}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          programType: event.target.value,
+                        }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white">
+                    Mode of study
+                    <input
+                      value={editForm.modeOfStudy}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          modeOfStudy: event.target.value,
+                        }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-white sm:col-span-2">
+                    Admission session
+                    <input
+                      value={editForm.admissionSession}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          admissionSession: event.target.value,
+                        }))
+                      }
+                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 justify-end gap-2 border-t border-gray-100 px-6 py-4 dark:border-gray-800">
+                <button
+                  type="button"
+                  onClick={() => setShowEditModal(false)}
+                  className="h-10 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {savingEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {savingEdit ? 'Saving...' : 'Save changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
         <LoadErrorModal
           open={!!error}
           title="Unable to Load Applicants"

@@ -41,6 +41,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const student = await prisma.student.findUnique({
+      where: { id: studentId },
+      select: { id: true, schoolFeePaid: true },
+    });
+
+    if (!student) {
+      return NextResponse.json(
+        { success: false, message: 'Student not found' },
+        { status: 404 }
+      );
+    }
+
+    if (student.schoolFeePaid) {
+      return NextResponse.json(
+        { success: false, message: 'School fee is already confirmed' },
+        { status: 400 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get('file');
 
@@ -93,6 +112,13 @@ export async function POST(request: NextRequest) {
         type: StudentDocumentType.OTHER,
         filePath: uploadResult.path,
         description: 'School fee payment evidence',
+      },
+    });
+
+    await prisma.student.update({
+      where: { id: studentId },
+      data: {
+        schoolPaymentProof: uploadResult.path,
       },
     });
 

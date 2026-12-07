@@ -71,6 +71,18 @@ export async function GET(request: NextRequest) {
             country: true,
           },
         },
+        documents: {
+          where: {
+            description: { contains: 'School fee payment evidence', mode: 'insensitive' },
+          },
+          orderBy: { uploadedAt: 'desc' },
+          take: 1,
+          select: {
+            id: true,
+            filePath: true,
+            uploadedAt: true,
+          },
+        },
         programmes: {
           include: {
             program: {
@@ -144,15 +156,22 @@ export async function GET(request: NextRequest) {
 
     const selectedFees = preferSessionFees(fees, admissionSession);
 
+    const schoolEvidencePath =
+      student.schoolPaymentProof || student.documents[0]?.filePath || null;
+
     const items = selectedFees.map((fee) => {
       const paid =
         feeType === 'ACCEPTANCE'
           ? Boolean(student.application?.acceptanceFeePaid)
-          : false;
+          : feeType === 'SCHOOL'
+            ? Boolean(student.schoolFeePaid)
+            : false;
       const hasProof =
         feeType === 'ACCEPTANCE'
           ? Boolean(student.application?.acceptancePaymentProof)
-          : false;
+          : feeType === 'SCHOOL'
+            ? Boolean(schoolEvidencePath)
+            : false;
 
       return {
         id: fee.id,
@@ -167,15 +186,21 @@ export async function GET(request: NextRequest) {
         paidAt:
           feeType === 'ACCEPTANCE'
             ? student.application?.acceptancePaidAt || null
-            : null,
+            : feeType === 'SCHOOL'
+              ? student.schoolPaidAt || null
+              : null,
         paymentReference:
           feeType === 'ACCEPTANCE'
             ? student.application?.acceptancePaymentReference || null
-            : null,
+            : feeType === 'SCHOOL'
+              ? student.schoolPaymentReference || null
+              : null,
         paymentProof:
           feeType === 'ACCEPTANCE'
             ? student.application?.acceptancePaymentProof || null
-            : null,
+            : feeType === 'SCHOOL'
+              ? schoolEvidencePath
+              : null,
       };
     });
 
