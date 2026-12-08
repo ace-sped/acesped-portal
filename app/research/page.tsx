@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Navbar from '../components/navbar/page';
@@ -12,8 +12,40 @@ import {
 } from 'lucide-react';
 import Image4 from '@/public/images/lab.jpg';
 
+const STAT_ICON_BY_KEY: Record<string, typeof Microscope> = {
+  'students-enrolled': GraduationCap,
+  'resource-persons': Users,
+  'research-projects': Microscope,
+  'global-partners': Globe,
+};
+
 export default function ResearchPage() {
   const router = useRouter();
+  const [headlineStats, setHeadlineStats] = useState<
+    { key: string; metric: string; label: string }[]
+  >([]);
+
+  useEffect(() => {
+    const fetchHeadlineStats = async () => {
+      try {
+        const response = await fetch('/api/headline-stats');
+        const data = await response.json();
+        if (data.success && Array.isArray(data.stats)) {
+          setHeadlineStats(
+            data.stats.map((stat: { key: string; label: string; value: string }) => ({
+              key: stat.key,
+              metric: stat.value,
+              label: stat.label,
+            }))
+          );
+        }
+      } catch (error) {
+        console.error('Error fetching headline stats:', error);
+      }
+    };
+
+    void fetchHeadlineStats();
+  }, []);
 
   const researchCenters = [
     {
@@ -135,28 +167,42 @@ export default function ResearchPage() {
     },
   ];
 
-  const achievements = [
+  const fallbackAchievements = [
     {
-      metric: '500+',
+      key: 'students-enrolled',
+      metric: '401+',
+      label: 'Students Enrolled',
+      icon: GraduationCap,
+    },
+    {
+      key: 'resource-persons',
+      metric: '105+',
+      label: 'Number of Resource Persons',
+      icon: Users,
+    },
+    {
+      key: 'research-projects',
+      metric: '200+',
       label: 'Research Projects',
       icon: Microscope,
     },
     {
-      metric: '$100M+',
-      label: 'Research Funding',
-      icon: Award,
-    },
-    {
-      metric: '1,200+',
-      label: 'Publications',
-      icon: BookOpen,
-    },
-    {
-      metric: '150+',
-      label: 'Industry Partners',
+      key: 'global-partners',
+      metric: '20+',
+      label: 'Global Partners',
       icon: Globe,
     },
   ];
+
+  const achievements =
+    headlineStats.length > 0
+      ? headlineStats.map((stat) => ({
+          key: stat.key,
+          metric: stat.metric,
+          label: stat.label,
+          icon: STAT_ICON_BY_KEY[stat.key] || Award,
+        }))
+      : fallbackAchievements;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">

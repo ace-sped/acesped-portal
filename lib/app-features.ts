@@ -104,12 +104,20 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     sortOrder: 9,
   },
   {
+    slug: 'headline-stats',
+    name: 'Headline Stats',
+    description: 'Homepage and About page figures for enrolment, people, research, and partners.',
+    route: '/admin/headline-stats',
+    type: 'PAGE',
+    sortOrder: 10,
+  },
+  {
     slug: 'youtube',
     name: 'Manage Youtube',
     description: 'Videos featured on the public site.',
     route: '/admin/youtube',
     type: 'PAGE',
-    sortOrder: 10,
+    sortOrder: 11,
   },
   {
     slug: 'roles',
@@ -117,7 +125,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Role permissions for staff menus and actions.',
     route: '/admin/roles',
     type: 'PAGE',
-    sortOrder: 11,
+    sortOrder: 12,
   },
   {
     slug: 'email',
@@ -125,7 +133,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Confirmation, approval, and welcome email templates.',
     route: '/admin/email-messages',
     type: 'PAGE',
-    sortOrder: 12,
+    sortOrder: 13,
   },
   {
     slug: 'access-codes',
@@ -133,7 +141,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Codes that unlock shared project documents.',
     route: '/admin/access-codes',
     type: 'PAGE',
-    sortOrder: 13,
+    sortOrder: 14,
   },
   {
     slug: 'logs',
@@ -141,7 +149,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Recent actions taken inside the admin portal.',
     route: '/admin/logs',
     type: 'PAGE',
-    sortOrder: 14,
+    sortOrder: 15,
   },
   {
     slug: 'settings',
@@ -149,7 +157,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Site, security, notification, and maintenance options.',
     route: '/admin/settings',
     type: 'PAGE',
-    sortOrder: 15,
+    sortOrder: 16,
   },
   {
     slug: 'reports',
@@ -157,7 +165,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Admissions and academic activity reports.',
     route: '/admin/reports',
     type: 'PAGE',
-    sortOrder: 16,
+    sortOrder: 17,
   },
   {
     slug: 'share-docs',
@@ -165,7 +173,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Documents shared with an access code.',
     route: '/admin/share-docs',
     type: 'PAGE',
-    sortOrder: 17,
+    sortOrder: 18,
   },
   {
     slug: 'database',
@@ -173,7 +181,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Operational data behind the portal.',
     route: '/admin/database',
     type: 'PAGE',
-    sortOrder: 18,
+    sortOrder: 19,
   },
 ];
 
@@ -188,6 +196,7 @@ export const PERMISSION_TO_FEATURE_SLUG: Record<string, string> = {
   'Manage Courses': 'courses',
   'Manage Programs': 'programs',
   'Manage News': 'news',
+  'Headline Stats': 'headline-stats',
   'Manage Youtube': 'youtube',
   'Manage Team': 'administration',
   'Role Management': 'roles',

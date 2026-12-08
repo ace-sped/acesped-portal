@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AcademiaHub - Excellence in Education",
+  title: "ACE-SPED UNN - Africa Centre of Excellence for Sustainable Power and Energy Development",
   description: "Join a community of innovators, researchers, and leaders. Experience world-class education that transforms lives and shapes the future at AcademiaHub.",
 };
 

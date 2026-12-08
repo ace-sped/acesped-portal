@@ -40,6 +40,7 @@ export const MODULE_PATH_BY_NAME: Record<string, string> = {
   'Acceptance Fees': '/manage-fees/acceptance-fee',
   'School Fees': '/manage-fees/school-fees',
   'Other Fees': '/manage-fees/other-fees',
+  'Headline Stats': '/headline-stats',
 };
 
 export function remapFeatureRoute(route: string, dashboardRoute: string): string {

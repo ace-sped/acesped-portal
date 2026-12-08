@@ -7,7 +7,7 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, Settings, FileText, Shield,
   LogOut, Menu, X, ChevronDown, ChevronRight,
-  Bell, User, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList, Wallet
+  Bell, User, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList, Wallet, BarChart3
 } from 'lucide-react';
 import { useRoleNavigation, type RoleNavChild, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
 import SidebarNavSkeleton from '@/app/components/shared/SidebarNavSkeleton';
@@ -49,6 +49,7 @@ const FALLBACK_NAVIGATION: RoleNavItem[] = [
   { name: 'Recommendations', href: '/deputy-center-leader/recommendation', icon: FileText },
   { name: 'Statement of Results', href: '/deputy-center-leader/statement-of-results', icon: FileText },
   { name: 'Manage News', href: '/deputy-center-leader/news', icon: Newspaper },
+  { name: 'Headline Stats', href: '/deputy-center-leader/headline-stats', icon: BarChart3 },
   { name: 'Profile', href: '/deputy-center-leader/profile', icon: User },
   { name: 'Settings', href: '/deputy-center-leader/settings', icon: Settings },
 ];

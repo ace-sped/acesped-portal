@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   BarChart2,
+  BarChart3,
   Blocks,
   BookOpen,
   ClipboardList,
@@ -54,6 +55,7 @@ const ICON_BY_SLUG: Record<string, LucideIcon> = {
   programs: GraduationCap,
   'manage-fees': Wallet,
   news: Newspaper,
+  'headline-stats': BarChart3,
   youtube: Youtube,
   roles: Shield,
   email: Mail,
@@ -76,6 +78,7 @@ const ICON_BY_NAME: Record<string, LucideIcon> = {
   'Manage Courses': BookOpen,
   'Manage Programs': GraduationCap,
   'Manage News': Newspaper,
+  'Headline Stats': BarChart3,
   'Manage Youtube': Youtube,
   'Manage Roles': Shield,
   'Manage Email Messages': Mail,

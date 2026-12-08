@@ -39,6 +39,9 @@ export default function Home() {
   const [loadingVideos, setLoadingVideos] = useState(false);
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [heroLoading, setHeroLoading] = useState(true);
+  const [headlineStats, setHeadlineStats] = useState<
+    { key: string; label: string; value: string }[]
+  >([]);
 
 
   const nextSlide = () => {
@@ -91,6 +94,29 @@ export default function Home() {
     };
 
     fetchHeroSlides();
+  }, []);
+
+  // Fetch homepage headline stats
+  useEffect(() => {
+    const fetchHeadlineStats = async () => {
+      try {
+        const response = await fetch('/api/headline-stats');
+        const data = await response.json();
+        if (data.success && Array.isArray(data.stats)) {
+          setHeadlineStats(
+            data.stats.map((stat: { key: string; label: string; value: string }) => ({
+              key: stat.key,
+              label: stat.label,
+              value: stat.value,
+            }))
+          );
+        }
+      } catch (error) {
+        console.error('Error fetching headline stats:', error);
+      }
+    };
+
+    void fetchHeadlineStats();
   }, []);
 
   // Fetch services data
@@ -226,12 +252,29 @@ export default function Home() {
     }))
     : fallbackPrograms;
 
-  const stats = [
-    { label: 'Students Enrolled', value: '401+', icon: Users },
-    { label: 'Number of Resource Persons', value: '105+', icon: Award },
-    { label: 'Research Projects', value: '200+', icon: Microscope },
-    { label: 'Global Partners', value: '20+', icon: Globe },
+  const STAT_ICON_BY_KEY: Record<string, typeof Users> = {
+    'students-enrolled': Users,
+    'resource-persons': Award,
+    'research-projects': Microscope,
+    'global-partners': Globe,
+  };
+
+  const fallbackStats = [
+    { key: 'students-enrolled', label: 'Students Enrolled', value: '401+', icon: Users },
+    { key: 'resource-persons', label: 'Number of Resource Persons', value: '105+', icon: Award },
+    { key: 'research-projects', label: 'Research Projects', value: '200+', icon: Microscope },
+    { key: 'global-partners', label: 'Global Partners', value: '20+', icon: Globe },
   ];
+
+  const stats =
+    headlineStats.length > 0
+      ? headlineStats.map((stat) => ({
+          key: stat.key,
+          label: stat.label,
+          value: stat.value,
+          icon: STAT_ICON_BY_KEY[stat.key] || Award,
+        }))
+      : fallbackStats;
 
 
   // Helper function to get image
