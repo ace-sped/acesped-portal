@@ -4,10 +4,12 @@ import React, { useState, useEffect } from 'react';
 import { Menu, X, GraduationCap, BookOpen, Users, Search, ChevronDown } from 'lucide-react';
 import { FaGraduationCap, FaUsers, FaSearch, FaBookReader, FaRegNewspaper, FaProjectDiagram } from "react-icons/fa";
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isHome = pathname === '/';
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isServicesOpen, setIsServicesOpen] = useState(false);
@@ -18,18 +20,22 @@ export default function Navbar() {
   const [isMobileAboutOpen, setIsMobileAboutOpen] = useState(false);
   const [isApplicationOpen, setIsApplicationOpen] = useState(false);
   const [isMobileApplicationOpen, setIsMobileApplicationOpen] = useState(false);
+  const [isPublicationsOpen, setIsPublicationsOpen] = useState(false);
+  const [isMobilePublicationsOpen, setIsMobilePublicationsOpen] = useState(false);
 
   // Refs for timeout management
   const admissionTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   const servicesTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   const aboutTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   const applicationTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  const publicationsTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
-    window.addEventListener('scroll', handleScroll);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', handleScroll);
       // Cleanup timeouts on unmount
@@ -37,8 +43,17 @@ export default function Navbar() {
       if (servicesTimeoutRef.current) clearTimeout(servicesTimeoutRef.current);
       if (aboutTimeoutRef.current) clearTimeout(aboutTimeoutRef.current);
       if (applicationTimeoutRef.current) clearTimeout(applicationTimeoutRef.current);
+      if (publicationsTimeoutRef.current) clearTimeout(publicationsTimeoutRef.current);
     };
   }, []);
+
+  const isTransparent = isHome && !isScrolled && !isOpen;
+  const navItemClass = isTransparent
+    ? 'flex items-center gap-1 px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-white/95 hover:bg-white/10 transition-colors'
+    : 'flex items-center gap-1 px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors';
+  const navLinkClass = isTransparent
+    ? 'flex items-center px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-white/95 hover:bg-white/10 transition-colors'
+    : 'flex items-center px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors';
 
   // Handle admission dropdown with delay
   const handleAdmissionMouseEnter = () => {
@@ -96,13 +111,47 @@ export default function Navbar() {
     }, 200); // 200ms delay before closing
   };
 
+  // Handle publications dropdown with delay
+  const handlePublicationsMouseEnter = () => {
+    if (publicationsTimeoutRef.current) {
+      clearTimeout(publicationsTimeoutRef.current);
+    }
+    setIsPublicationsOpen(true);
+  };
+
+  const handlePublicationsMouseLeave = () => {
+    publicationsTimeoutRef.current = setTimeout(() => {
+      setIsPublicationsOpen(false);
+    }, 200);
+  };
+
   const navLinksBeforeAdmission: any[] = [];
 
-  const navLinksAfterServices = [
+  const navLinksBeforePublications = [
     { name: 'Projects', href: '/projects', icon: FaProjectDiagram },
-    { name: 'Publications', href: '/publications', icon: FaBookReader },
+  ];
+
+  const navLinksAfterPublications = [
     { name: 'Research', href: '/research', icon: FaSearch },
     { name: 'News', href: '/news', icon: FaRegNewspaper },
+  ];
+
+  const publicationsDropdown = [
+    {
+      name: 'Publications Archive',
+      href: '/publications',
+      onClick: () => router.push('/publications'),
+    },
+    {
+      name: 'Research Categories',
+      href: '/publications/research-categories',
+      onClick: () => router.push('/publications/research-categories'),
+    },
+    {
+      name: 'Policy Briefs',
+      href: '/publications/policy-briefs',
+      onClick: () => router.push('/publications/policy-briefs'),
+    },
   ];
 
   const admissionDropdown = [
@@ -133,12 +182,13 @@ export default function Navbar() {
 
   return (
     <nav
-      className={`sticky top-0 left-0 right-0 z-50 relative transition-all duration-300 ${isScrolled
-        ? 'bg-white/95 backdrop-blur-md shadow-lg'
-        : 'bg-white/90 backdrop-blur-sm shadow-md'
-        }`}
+      className={`${isHome ? 'fixed' : 'sticky'} top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        isTransparent
+          ? 'bg-transparent'
+          : 'bg-white/95 backdrop-blur-md shadow-lg'
+      }`}
     >
-      <div className="page-shell">
+      <div className="page-shell relative">
         <div className="flex w-full items-center justify-between md:justify-start gap-2 sm:gap-3 py-2 sm:py-2.5 min-h-14 sm:min-h-[3.5rem]">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 sm:gap-3 group min-w-0 shrink-0">
@@ -150,7 +200,13 @@ export default function Navbar() {
               />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="text-base sm:text-lg md:text-xl font-bold bg-linear-to-r from-green-800 to-emerald-800 bg-clip-text text-transparent truncate">
+              <span
+                className={`text-base sm:text-lg md:text-xl font-bold truncate transition-colors ${
+                  isTransparent
+                    ? 'text-white drop-shadow-sm'
+                    : 'bg-linear-to-r from-green-800 to-emerald-800 bg-clip-text text-transparent'
+                }`}
+              >
                 ACE-SPED
               </span>
             </div>
@@ -164,10 +220,7 @@ export default function Navbar() {
               onMouseEnter={handleAboutMouseEnter}
               onMouseLeave={handleAboutMouseLeave}
             >
-              <button
-                type="button"
-                className="flex items-center gap-1 px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
-              >
+              <button type="button" className={navItemClass}>
                 <span>About</span>
                 <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isAboutOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -210,10 +263,7 @@ export default function Navbar() {
               onMouseEnter={handleAdmissionMouseEnter}
               onMouseLeave={handleAdmissionMouseLeave}
             >
-              <button
-                type="button"
-                className="flex items-center gap-1 px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
-              >
+              <button type="button" className={navItemClass}>
                 <span>Admission</span>
                 <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isAdmissionOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -256,10 +306,7 @@ export default function Navbar() {
               onMouseEnter={handleServicesMouseEnter}
               onMouseLeave={handleServicesMouseLeave}
             >
-              <button
-                type="button"
-                className="flex items-center gap-1 px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
-              >
+              <button type="button" className={navItemClass}>
                 <span>Services</span>
                 <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isServicesOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -296,29 +343,52 @@ export default function Navbar() {
               )}
             </div>
 
-            {/* Links After Services */}
-            {navLinksAfterServices.map((link) => {
-              if (link.href.startsWith('/')) {
-                return (
-                  <Link
-                    key={link.name}
-                    href={link.href}
-                    className="flex items-center px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
-                  >
-                    <span>{link.name}</span>
-                  </Link>
-                );
-              }
-              return (
-                <a
-                  key={link.name}
-                  href={link.href}
-                  className="flex items-center px-2.5 py-1.5 lg:px-3 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 transition-colors"
-                >
-                  <span>{link.name}</span>
-                </a>
-              );
-            })}
+            {/* Links before Publications */}
+            {navLinksBeforePublications.map((link) => (
+              <Link key={link.name} href={link.href} className={navLinkClass}>
+                <span>{link.name}</span>
+              </Link>
+            ))}
+
+            {/* Publications Dropdown */}
+            <div
+              className="relative"
+              onMouseEnter={handlePublicationsMouseEnter}
+              onMouseLeave={handlePublicationsMouseLeave}
+            >
+              <button type="button" className={navItemClass}>
+                <span>Publications</span>
+                <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isPublicationsOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {isPublicationsOpen && (
+                <div className="absolute top-full left-0 mt-0 w-56 bg-white rounded-lg shadow-lg border border-gray-200 py-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                  {publicationsDropdown.map((item) => (
+                    <button
+                      key={item.name}
+                      type="button"
+                      onClick={() => {
+                        item.onClick();
+                        if (publicationsTimeoutRef.current) {
+                          clearTimeout(publicationsTimeoutRef.current);
+                        }
+                        setIsPublicationsOpen(false);
+                      }}
+                      className="w-full text-left block px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                    >
+                      {item.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Links after Publications */}
+            {navLinksAfterPublications.map((link) => (
+              <Link key={link.name} href={link.href} className={navLinkClass}>
+                <span>{link.name}</span>
+              </Link>
+            ))}
 
             {/* Application Dropdown Button */}
             <div
@@ -378,12 +448,14 @@ export default function Navbar() {
           {/* Mobile Menu Button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden p-2 rounded-lg hover:bg-gray-100 transition-colors"
+            className={`md:hidden p-2 rounded-lg transition-colors ${
+              isTransparent ? 'hover:bg-white/10' : 'hover:bg-gray-100'
+            }`}
           >
             {isOpen ? (
               <X className="h-6 w-6 text-gray-700" />
             ) : (
-              <Menu className="h-6 w-6 text-gray-700" />
+              <Menu className={`h-6 w-6 ${isTransparent ? 'text-white' : 'text-gray-700'}`} />
             )}
           </button>
         </div>
@@ -530,24 +602,11 @@ export default function Navbar() {
                 )}
               </div>
 
-              {/* Links After Services */}
-              {navLinksAfterServices.map((link) => {
+              {/* Links before Publications */}
+              {navLinksBeforePublications.map((link) => {
                 const Icon = link.icon;
-                if (link.href.startsWith('/')) {
-                  return (
-                    <Link
-                      key={link.name}
-                      href={link.href}
-                      className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
-                      onClick={() => setIsOpen(false)}
-                    >
-                      <Icon className="h-4 w-4 shrink-0 opacity-80" />
-                      <span className="font-medium">{link.name}</span>
-                    </Link>
-                  );
-                }
                 return (
-                  <a
+                  <Link
                     key={link.name}
                     href={link.href}
                     className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
@@ -555,7 +614,57 @@ export default function Navbar() {
                   >
                     <Icon className="h-4 w-4 shrink-0 opacity-80" />
                     <span className="font-medium">{link.name}</span>
-                  </a>
+                  </Link>
+                );
+              })}
+
+              {/* Mobile Publications Dropdown */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setIsMobilePublicationsOpen(!isMobilePublicationsOpen)}
+                  className="flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
+                >
+                  <div className="flex items-center gap-2">
+                    <FaBookReader className="h-4 w-4 shrink-0 opacity-80" />
+                    <span className="font-medium">Publications</span>
+                  </div>
+                  <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isMobilePublicationsOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isMobilePublicationsOpen && (
+                  <div className="mt-2 ml-4 space-y-2">
+                    {publicationsDropdown.map((item) => (
+                      <button
+                        key={item.name}
+                        type="button"
+                        onClick={() => {
+                          item.onClick();
+                          setIsOpen(false);
+                          setIsMobilePublicationsOpen(false);
+                        }}
+                        className="w-full text-left block px-3 py-1.5 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors"
+                      >
+                        {item.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Links after Publications */}
+              {navLinksAfterPublications.map((link) => {
+                const Icon = link.icon;
+                return (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors"
+                    onClick={() => setIsOpen(false)}
+                  >
+                    <Icon className="h-4 w-4 shrink-0 opacity-80" />
+                    <span className="font-medium">{link.name}</span>
+                  </Link>
                 );
               })}
 

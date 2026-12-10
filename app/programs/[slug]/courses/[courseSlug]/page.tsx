@@ -1340,7 +1340,7 @@ export default function CourseDetailPage({
 
       {/* Call to Action */}
       <section className="py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-green-900 to-emerald-900">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="page-shell">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-4 break-words">
               Ready to Start Your Journey?

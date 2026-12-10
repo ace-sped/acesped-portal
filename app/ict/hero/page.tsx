@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import RoleLayout from "../../components/shared/RoleLayout";
 import { Image as ImageIcon, Plus, Edit, Trash2, X, Check, AlertCircle, Upload } from "lucide-react";
 
+type HeroTextAlign = "left" | "center" | "right";
+
 type HeroSlide = {
   id: string;
   title: string;
@@ -14,9 +16,40 @@ type HeroSlide = {
   ctaPrimaryHref?: string;
   ctaSecondaryText?: string;
   ctaSecondaryHref?: string;
+  textAlign?: HeroTextAlign | string;
+  titleFontSize?: string;
+  titleColor?: string;
+  titleFontWeight?: string;
+  descriptionFontSize?: string;
+  descriptionColor?: string;
+  descriptionFontWeight?: string;
   displayOrder: number;
   isActive: boolean;
 };
+
+const FONT_SIZE_OPTIONS = [
+  "12px",
+  "14px",
+  "16px",
+  "18px",
+  "20px",
+  "24px",
+  "28px",
+  "32px",
+  "36px",
+  "40px",
+  "48px",
+] as const;
+
+const FONT_WEIGHT_OPTIONS = [
+  { value: "300", label: "Light (300)" },
+  { value: "400", label: "Regular (400)" },
+  { value: "500", label: "Medium (500)" },
+  { value: "600", label: "Semibold (600)" },
+  { value: "700", label: "Bold (700)" },
+  { value: "800", label: "Extra Bold (800)" },
+  { value: "900", label: "Black (900)" },
+] as const;
 
 const emptyForm = {
   title: "",
@@ -27,6 +60,13 @@ const emptyForm = {
   ctaPrimaryHref: "",
   ctaSecondaryText: "",
   ctaSecondaryHref: "",
+  textAlign: "center" as HeroTextAlign,
+  titleFontSize: "24px",
+  titleColor: "#ffffff",
+  titleFontWeight: "700",
+  descriptionFontSize: "14px",
+  descriptionColor: "#e5e7eb",
+  descriptionFontWeight: "400",
   displayOrder: 0,
   isActive: true,
 };
@@ -84,6 +124,31 @@ export default function HeroManagementPage() {
       ctaPrimaryHref: slide.ctaPrimaryHref || "",
       ctaSecondaryText: slide.ctaSecondaryText || "",
       ctaSecondaryHref: slide.ctaSecondaryHref || "",
+      textAlign: (["left", "center", "right"].includes(slide.textAlign || "")
+        ? slide.textAlign
+        : "center") as HeroTextAlign,
+      titleFontSize: FONT_SIZE_OPTIONS.includes(slide.titleFontSize as (typeof FONT_SIZE_OPTIONS)[number])
+        ? (slide.titleFontSize as string)
+        : "24px",
+      titleColor: /^#[0-9a-fA-F]{6}$/.test(slide.titleColor || "")
+        ? (slide.titleColor as string)
+        : "#ffffff",
+      titleFontWeight: FONT_WEIGHT_OPTIONS.some((option) => option.value === slide.titleFontWeight)
+        ? (slide.titleFontWeight as string)
+        : "700",
+      descriptionFontSize: FONT_SIZE_OPTIONS.includes(
+        slide.descriptionFontSize as (typeof FONT_SIZE_OPTIONS)[number]
+      )
+        ? (slide.descriptionFontSize as string)
+        : "14px",
+      descriptionColor: /^#[0-9a-fA-F]{6}$/.test(slide.descriptionColor || "")
+        ? (slide.descriptionColor as string)
+        : "#e5e7eb",
+      descriptionFontWeight: FONT_WEIGHT_OPTIONS.some(
+        (option) => option.value === slide.descriptionFontWeight
+      )
+        ? (slide.descriptionFontWeight as string)
+        : "400",
       displayOrder: slide.displayOrder || 0,
       isActive: slide.isActive,
     });
@@ -223,7 +288,9 @@ export default function HeroManagementPage() {
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 mb-3">{slide.description}</p>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-500">Order: {slide.displayOrder ?? 0}</span>
+                    <span className="text-xs text-gray-500">
+                      Order: {slide.displayOrder ?? 0} · Align: {slide.textAlign || "center"}
+                    </span>
                     <div className="flex items-center gap-2">
                       <button type="button" onClick={() => openEdit(slide)} className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg dark:hover:bg-blue-900/20">
                         <Edit className="h-4 w-4" />
@@ -296,9 +363,144 @@ export default function HeroManagementPage() {
                   </div>
                 </div>
 
+                <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-3">
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">Title Typography</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Font Size</label>
+                      <select
+                        className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700"
+                        value={form.titleFontSize}
+                        onChange={(e) => setForm((prev) => ({ ...prev, titleFontSize: e.target.value }))}
+                      >
+                        {FONT_SIZE_OPTIONS.map((size) => (
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          className="h-10 w-12 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-1"
+                          value={form.titleColor}
+                          onChange={(e) => setForm((prev) => ({ ...prev, titleColor: e.target.value }))}
+                        />
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 font-mono text-sm"
+                          value={form.titleColor}
+                          onChange={(e) => setForm((prev) => ({ ...prev, titleColor: e.target.value }))}
+                          pattern="^#[0-9A-Fa-f]{6}$"
+                          placeholder="#ffffff"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Font Weight</label>
+                      <select
+                        className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700"
+                        value={form.titleFontWeight}
+                        onChange={(e) => setForm((prev) => ({ ...prev, titleFontWeight: e.target.value }))}
+                      >
+                        {FONT_WEIGHT_OPTIONS.map((weight) => (
+                          <option key={weight.value} value={weight.value}>
+                            {weight.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Description *</label>
                   <textarea className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700" rows={4} value={form.description} onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))} required />
+                </div>
+
+                <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-4 space-y-3">
+                  <p className="text-sm font-medium text-gray-900 dark:text-white">Description Typography</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Font Size</label>
+                      <select
+                        className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700"
+                        value={form.descriptionFontSize}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, descriptionFontSize: e.target.value }))
+                        }
+                      >
+                        {FONT_SIZE_OPTIONS.map((size) => (
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Color</label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          className="h-10 w-12 rounded border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 p-1"
+                          value={form.descriptionColor}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, descriptionColor: e.target.value }))
+                          }
+                        />
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 font-mono text-sm"
+                          value={form.descriptionColor}
+                          onChange={(e) =>
+                            setForm((prev) => ({ ...prev, descriptionColor: e.target.value }))
+                          }
+                          pattern="^#[0-9A-Fa-f]{6}$"
+                          placeholder="#e5e7eb"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Font Weight</label>
+                      <select
+                        className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700"
+                        value={form.descriptionFontWeight}
+                        onChange={(e) =>
+                          setForm((prev) => ({ ...prev, descriptionFontWeight: e.target.value }))
+                        }
+                      >
+                        {FONT_WEIGHT_OPTIONS.map((weight) => (
+                          <option key={weight.value} value={weight.value}>
+                            {weight.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm mb-1 text-gray-700 dark:text-gray-300">Content Text Alignment</label>
+                  <select
+                    className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700"
+                    value={form.textAlign}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        textAlign: e.target.value as HeroTextAlign,
+                      }))
+                    }
+                  >
+                    <option value="left">Left</option>
+                    <option value="center">Center</option>
+                    <option value="right">Right</option>
+                  </select>
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Controls how title, subtitle, description, and CTAs align on the homepage hero.
+                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

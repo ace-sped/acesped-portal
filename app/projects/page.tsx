@@ -144,7 +144,7 @@ export default function ProjectsPage() {
       <Navbar />
 
       {/* Hero */}
-      <div className="relative bg-linear-to-br from-green-800 via-emerald-800 to-teal-900 text-white h-[40vh] min-h-[40vh] px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12 overflow-hidden flex flex-col justify-center items-center py-4">
+      <div className="relative bg-linear-to-br from-green-800 via-emerald-800 to-teal-900 text-white h-[40vh] min-h-[40vh] page-shell overflow-hidden flex flex-col justify-center items-center py-4">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-green-400/20 blur-3xl mix-blend-screen" />
           <div className="absolute top-1/2 left-1/4 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl mix-blend-screen animate-pulse" />

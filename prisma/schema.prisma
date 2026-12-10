@@ -806,19 +806,26 @@ model YouTubeVideo {
 }
 
 model Hero {
-  id               String   @id @default(cuid())
-  title            String
-  subtitle         String?
-  description      String   @db.Text
-  image            String
-  ctaPrimaryText   String?
-  ctaPrimaryHref   String?
-  ctaSecondaryText String?
-  ctaSecondaryHref String?
-  displayOrder     Int      @default(0)
-  isActive         Boolean  @default(true)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                    String   @id @default(cuid())
+  title                 String
+  subtitle              String?
+  description           String   @db.Text
+  image                 String
+  ctaPrimaryText        String?
+  ctaPrimaryHref        String?
+  ctaSecondaryText      String?
+  ctaSecondaryHref      String?
+  textAlign             String   @default("center")
+  titleFontSize         String   @default("24px")
+  titleColor            String   @default("#ffffff")
+  titleFontWeight       String   @default("700")
+  descriptionFontSize   String   @default("14px")
+  descriptionColor      String   @default("#e5e7eb")
+  descriptionFontWeight String   @default("400")
+  displayOrder          Int      @default(0)
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
 
   @@index([isActive])
   @@index([displayOrder])
@@ -839,6 +846,47 @@ model HeadlineStat {
   @@index([isActive])
   @@index([displayOrder])
   @@map("headline_stats")
+}
+
+enum PublicationContentType {
+  DISCUSSION_PAPER
+  PEER_REVIEW
+  POLICY_BRIEF
+  EXTERNAL_MEDIA
+  BOOK_CHAPTER
+  THESIS
+  OTHER
+}
+
+model Publication {
+  id           String                 @id @default(cuid())
+  title        String
+  slug         String                 @unique
+  abstract     String                 @db.Text
+  authors      Json
+  year         Int
+  contentType  PublicationContentType
+  center       String                 @default("ACE-SPED")
+  categories   String[]
+  journal      String?
+  doi          String?
+  sourceUrl    String?
+  isPublished  Boolean                @default(true)
+  isFeatured   Boolean                @default(false)
+  views        Int                    @default(0)
+  displayOrder Int                    @default(0)
+  publishedAt  DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  @@index([slug])
+  @@index([contentType])
+  @@index([year])
+  @@index([isPublished])
+  @@index([isFeatured])
+  @@index([displayOrder])
+  @@index([publishedAt])
+  @@map("publications")
 }
 
 enum YouTubeVideoCategory {

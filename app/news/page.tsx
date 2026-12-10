@@ -150,7 +150,7 @@ export default function NewsPage() {
         <Navbar />
         
         {/* News Detail */}
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="page-shell py-12">
           <button
             onClick={() => setSelectedNews(null)}
             className="flex items-center text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 mb-8 transition-colors"

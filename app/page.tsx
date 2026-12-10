@@ -16,6 +16,8 @@ import {
   GraduationCap, Briefcase, Zap, Heart, Star, ChevronLeft, ChevronRight, Youtube, X, Lock
 } from 'lucide-react';
 
+type HeroTextAlign = 'left' | 'center' | 'right';
+
 type HeroSlide = {
   title: string;
   subtitle?: string;
@@ -25,6 +27,13 @@ type HeroSlide = {
   ctaPrimaryHref?: string;
   ctaSecondaryText?: string;
   ctaSecondaryHref?: string;
+  textAlign?: HeroTextAlign;
+  titleFontSize?: string;
+  titleColor?: string;
+  titleFontWeight?: string;
+  descriptionFontSize?: string;
+  descriptionColor?: string;
+  descriptionFontWeight?: string;
 };
 
 
@@ -82,6 +91,15 @@ export default function Home() {
             ctaPrimaryHref: slide.ctaPrimaryHref ?? undefined,
             ctaSecondaryText: slide.ctaSecondaryText ?? undefined,
             ctaSecondaryHref: slide.ctaSecondaryHref ?? undefined,
+            textAlign: (['left', 'center', 'right'].includes(slide.textAlign)
+              ? slide.textAlign
+              : 'center') as HeroTextAlign,
+            titleFontSize: slide.titleFontSize || '24px',
+            titleColor: slide.titleColor || '#ffffff',
+            titleFontWeight: slide.titleFontWeight || '700',
+            descriptionFontSize: slide.descriptionFontSize || '14px',
+            descriptionColor: slide.descriptionColor || '#e5e7eb',
+            descriptionFontWeight: slide.descriptionFontWeight || '400',
           }));
           setHeroSlides(mappedSlides);
           setCurrentSlide(0);
@@ -358,66 +376,85 @@ export default function Home() {
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       {(heroLoading || heroSlides.length > 0) && (
-      <section className="relative isolate overflow-hidden bg-gray-950 md:min-h-[calc(100svh-5.5rem)]">
-        <div className="flex flex-col md:block md:min-h-[calc(100svh-5.5rem)]">
+      <section className="relative isolate overflow-hidden bg-gray-950 min-h-[100vh]">
+        <div className="relative min-h-[100vh]">
 
-          {/* ── Slides: top on mobile (height follows image), full-bleed on desktop ── */}
-          <div className="relative z-0 w-full shrink-0 md:absolute md:inset-0 md:min-h-[calc(100svh-5.5rem)]">
+          {/* ── Slides: full-bleed background ── */}
+          <div className="absolute inset-0 z-0 min-h-[100vh]">
             {heroSlides.map((slide, index) => {
               const isActive = index === currentSlide;
               return (
                 <div
                   key={index}
-                  className={`w-full transition-opacity duration-1000 ease-in-out ${
-                    isActive
-                      ? 'relative opacity-100 md:absolute md:inset-0'
-                      : 'pointer-events-none absolute inset-0 opacity-0'
+                  className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                    isActive ? 'opacity-100' : 'pointer-events-none opacity-0'
                   }`}
                 >
-                  {/* Mobile: natural height so content sits flush under the image */}
                   <Image
                     src={slide.image}
                     alt={slide.title}
-                    width={1920}
-                    height={1080}
-                    sizes="100vw"
-                    priority={index === 0}
-                    quality={90}
-                    className="h-auto w-full object-contain object-top md:hidden"
-                  />
-                  {/* Desktop: fill hero */}
-                  <Image
-                    src={slide.image}
-                    alt=""
                     fill
                     sizes="100vw"
                     priority={index === 0}
                     quality={90}
-                    aria-hidden
-                    className="hidden object-cover object-center md:block"
+                    className="object-cover object-center"
                   />
-                  <div className="absolute inset-0 hidden bg-gradient-to-t from-gray-950/80 via-gray-950/35 to-gray-950/20 md:block" />
-                  <div className="absolute inset-0 hidden bg-gradient-to-r from-gray-950/25 via-transparent to-transparent md:block" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-gray-950/80 via-gray-950/35 to-gray-950/20" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-gray-950/25 via-transparent to-transparent" />
                 </div>
               );
             })}
 
-            <div className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden md:block">
+            <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
               <div className="absolute top-1/4 right-1/4 h-96 w-96 rounded-full bg-emerald-400/20 blur-3xl animate-pulse" />
               <div className="absolute bottom-1/3 left-1/4 h-80 w-80 rounded-full bg-green-400/20 blur-3xl animate-pulse [animation-delay:2s]" />
             </div>
           </div>
 
-          {/* ── Main content: under slides on mobile, centered overlay on desktop ── */}
-          <div className="relative z-10 flex flex-1 flex-col md:min-h-[calc(100svh-5.5rem)]">
-            <div className="flex flex-1 items-start justify-center px-4 pb-5 pt-3 sm:px-6 sm:pb-6 sm:pt-4 md:items-center md:py-10">
-              <div className="w-full max-w-2xl text-center">
+          {/* ── Main content overlay ── */}
+          <div className="relative z-10 flex min-h-[100vh] flex-col">
+            {(() => {
+              const textAlign = heroSlides[currentSlide]?.textAlign || 'center';
+              const contentAlignClass =
+                textAlign === 'left'
+                  ? 'text-left items-start'
+                  : textAlign === 'right'
+                    ? 'text-right items-end'
+                    : 'text-center items-center';
+              const justifyClass =
+                textAlign === 'left'
+                  ? 'justify-start'
+                  : textAlign === 'right'
+                    ? 'justify-end'
+                    : 'justify-center';
+              const descMarginClass =
+                textAlign === 'left'
+                  ? 'mr-auto'
+                  : textAlign === 'right'
+                    ? 'ml-auto'
+                    : 'mx-auto';
+              const ctaJustifyClass =
+                textAlign === 'left'
+                  ? 'justify-start'
+                  : textAlign === 'right'
+                    ? 'justify-end'
+                    : 'justify-center';
+              const subtitleWrapClass =
+                textAlign === 'left'
+                  ? 'justify-start'
+                  : textAlign === 'right'
+                    ? 'justify-end'
+                    : 'justify-center';
+
+              return (
+            <div className={`page-shell flex flex-1 items-start pb-5 pt-20 sm:pb-6 sm:pt-24 md:items-center md:pt-28 md:pb-10 ${justifyClass}`}>
+              <div className={`w-full max-w-2xl flex flex-col ${contentAlignClass}`}>
                 {heroLoading ? (
-                  <div className="space-y-3 animate-pulse pb-2">
-                    <div className="mx-auto h-3 w-36 rounded-full bg-white/20" />
-                    <div className="mx-auto h-7 w-3/4 rounded-lg bg-white/20" />
-                    <div className="mx-auto h-3 w-2/3 rounded bg-white/10" />
-                    <div className="flex justify-center gap-2 pt-1">
+                  <div className="space-y-3 animate-pulse pb-2 w-full">
+                    <div className={`h-3 w-36 rounded-full bg-white/20 ${descMarginClass}`} />
+                    <div className={`h-7 w-3/4 rounded-lg bg-white/20 ${descMarginClass}`} />
+                    <div className={`h-3 w-2/3 rounded bg-white/10 ${descMarginClass}`} />
+                    <div className={`flex gap-2 pt-1 ${ctaJustifyClass}`}>
                       <div className="h-8 w-24 rounded-lg bg-white/20" />
                       <div className="h-8 w-24 rounded-lg bg-white/10" />
                     </div>
@@ -425,38 +462,54 @@ export default function Home() {
                 ) : (
                   <div
                     key={currentSlide}
-                    className="animate-in fade-in zoom-in-95 duration-700"
+                    className="animate-in fade-in zoom-in-95 duration-700 w-full"
                   >
                     {heroSlides[currentSlide]?.subtitle && (
-                      <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2.5 py-1 backdrop-blur-sm">
-                        <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
-                        <span className="text-[10px] font-semibold uppercase tracking-widest text-emerald-300 sm:text-xs">
-                          {heroSlides[currentSlide].subtitle}
-                        </span>
+                      <div className={`mb-2.5 flex ${subtitleWrapClass}`}>
+                        <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2.5 py-1 backdrop-blur-sm">
+                          <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-emerald-400" />
+                          <span className="text-[10px] font-semibold uppercase tracking-widest text-emerald-300 sm:text-xs">
+                            {heroSlides[currentSlide].subtitle}
+                          </span>
+                        </div>
                       </div>
                     )}
 
-                    <h1 className="text-balance text-lg font-bold leading-snug text-white drop-shadow-md sm:text-xl md:text-2xl">
+                    <h1
+                      className="text-balance leading-snug drop-shadow-md"
+                      style={{
+                        fontSize: heroSlides[currentSlide]?.titleFontSize || '24px',
+                        color: heroSlides[currentSlide]?.titleColor || '#ffffff',
+                        fontWeight: heroSlides[currentSlide]?.titleFontWeight || '700',
+                      }}
+                    >
                       {heroSlides[currentSlide]?.title}
                     </h1>
 
-                    <p className="mx-auto mt-2 max-w-xl text-pretty text-xs leading-relaxed text-gray-200/85 line-clamp-2 sm:text-sm">
+                    <p
+                      className={`mt-2 max-w-xl text-pretty leading-relaxed line-clamp-2 ${descMarginClass}`}
+                      style={{
+                        fontSize: heroSlides[currentSlide]?.descriptionFontSize || '14px',
+                        color: heroSlides[currentSlide]?.descriptionColor || '#e5e7eb',
+                        fontWeight: heroSlides[currentSlide]?.descriptionFontWeight || '400',
+                      }}
+                    >
                       {heroSlides[currentSlide]?.description}
                     </p>
 
-                    <div className="mt-4 flex flex-row flex-wrap justify-center gap-2">
+                    <div className={`mt-5 flex flex-row flex-wrap gap-3 ${ctaJustifyClass}`}>
                       <button
                         type="button"
                         onClick={() => router.push(heroSlides[currentSlide]?.ctaPrimaryHref || '/services')}
-                        className="group inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-white shadow-lg shadow-emerald-900/40 transition-all duration-200 hover:scale-[1.03] hover:bg-emerald-400 active:scale-[0.98] sm:text-sm"
+                        className="group inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-400 px-6 py-3 text-sm font-bold text-white shadow-xl shadow-emerald-400/40 transition-all duration-200 hover:scale-[1.03] hover:bg-emerald-300 active:scale-[0.98] sm:px-7 sm:py-3.5 sm:text-base"
                       >
                         {heroSlides[currentSlide]?.ctaPrimaryText || 'Explore Programs'}
-                        <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                        <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 sm:h-5 sm:w-5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => router.push(heroSlides[currentSlide]?.ctaSecondaryHref || '/about')}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur-sm transition-all duration-200 hover:border-white/50 hover:bg-white/20 sm:text-sm"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/60 bg-white/20 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm transition-all duration-200 hover:border-white hover:bg-white/30 sm:px-7 sm:py-3.5 sm:text-base"
                       >
                         {heroSlides[currentSlide]?.ctaSecondaryText || 'Learn More'}
                       </button>
@@ -465,19 +518,25 @@ export default function Home() {
                 )}
               </div>
             </div>
+              );
+            })()}
 
             {/* ── Bottom bar: stats + slide controls ── */}
-            <div className="relative z-10 border-t border-white/10 bg-black/30 backdrop-blur-md">
-              <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
-                <div className="hidden items-center gap-6 text-white sm:flex lg:gap-8">
+            <div className="relative z-10 border-t border-white/20 bg-black/20 backdrop-blur-md">
+              <div className="page-shell flex items-center justify-between gap-4 py-4 sm:py-5">
+                <div className="hidden items-center gap-8 text-white sm:flex lg:gap-12">
                   {stats.map((stat, i) => {
                     const Icon = stat.icon;
                     return (
-                      <div key={i} className="flex items-center gap-2">
-                        <Icon className="h-4 w-4 shrink-0 text-emerald-400" />
+                      <div key={i} className="flex items-center gap-3">
+                        <Icon className="h-6 w-6 shrink-0 text-emerald-300 drop-shadow-[0_0_8px_rgba(52,211,153,0.55)]" />
                         <div>
-                          <p className="text-xs font-bold leading-none text-white">{stat.value}</p>
-                          <p className="mt-0.5 text-[10px] leading-none text-gray-400">{stat.label}</p>
+                          <p className="text-base font-extrabold leading-none tracking-tight text-white sm:text-lg">
+                            {stat.value}
+                          </p>
+                          <p className="mt-1 text-xs font-medium leading-none text-white/80 sm:text-sm">
+                            {stat.label}
+                          </p>
                         </div>
                       </div>
                     );

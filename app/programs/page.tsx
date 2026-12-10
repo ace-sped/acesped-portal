@@ -214,7 +214,7 @@ export default function ProgramsPage() {
 
       {/* Call to Action */}
       <section className="py-12 sm:py-16 lg:py-20 bg-gradient-to-r from-green-900 to-emerald-900 text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="page-shell text-center">
           <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold mb-4 sm:mb-6 break-words">
             Ready to Transform Your Future?
           </h2>

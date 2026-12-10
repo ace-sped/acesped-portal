@@ -156,7 +156,7 @@ function NewsDetailError({
   onBack: () => void;
 }) {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
+    <div className="page-shell py-12 text-center">
       <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">
         Unable to Load Article
       </h1>
@@ -181,7 +181,7 @@ function NewsDetailArticle({
   onBack: () => void;
 }) {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div className="page-shell py-12">
       <button
         onClick={onBack}
         className="flex items-center text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 mb-8 transition-colors"

@@ -150,7 +150,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
 
         {/* Error Section */}
         <section className="py-12 sm:py-16 lg:py-20">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="page-shell">
             <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-red-200 dark:border-red-800 p-8 sm:p-12 text-center">
               <div className="mb-6">
                 <div className="w-20 h-20 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
