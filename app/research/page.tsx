@@ -209,7 +209,7 @@ export default function ResearchPage() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-br from-green-900 to-emerald-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4">
+      <section className="relative isolate overflow-hidden bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4">
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden"
           aria-hidden
@@ -246,7 +246,7 @@ export default function ResearchPage() {
                   <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full mb-4">
                     <Icon className="h-8 w-8 text-white" />
                   </div>
-                  <div className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-2">
+                  <div className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-2">
                     {achievement.metric}
                   </div>
                   <div className="text-gray-600 dark:text-gray-400">
@@ -263,7 +263,7 @@ export default function ResearchPage() {
       <section className="py-20 bg-gray-50 dark:bg-gray-950">
         <div className="page-shell">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
               Research Centers
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
@@ -310,7 +310,7 @@ export default function ResearchPage() {
       <section className="py-20 bg-white dark:bg-gray-900">
         <div className="page-shell">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
               Active Research Projects
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
@@ -361,7 +361,7 @@ export default function ResearchPage() {
       <section className="py-20 bg-gray-50 dark:bg-gray-950">
         <div className="page-shell">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
               Recent Publications
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
@@ -410,7 +410,7 @@ export default function ResearchPage() {
         <div className="page-shell">
           <div className="bg-gradient-to-br from-green-900 to-emerald-900 rounded-3xl p-12 text-white">
             <div className="max-w-3xl mx-auto text-center">
-              <h2 className="text-4xl md:text-5xl font-bold mb-6">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6">
                 Join Our Research Team
               </h2>
               <p className="text-xl text-white/90 mb-8 leading-relaxed">

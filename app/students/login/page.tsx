@@ -110,7 +110,7 @@ export default function StudentLoginPage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--auth-background,#f7f8f6)]">
+    <div className="flex min-h-[100svh] overflow-x-hidden bg-[var(--auth-background,#f7f8f6)] xl:h-screen xl:overflow-hidden">
       <LoadErrorModal
         open={Boolean(errorModal)}
         title={errorModal?.title || 'Unable to Sign In'}
@@ -127,8 +127,8 @@ export default function StudentLoginPage() {
         onSecondary={() => setErrorModal(null)}
       />
 
-      <main className="flex h-screen flex-1 items-center justify-center overflow-hidden px-5 py-6 sm:px-8">
-        <div className="w-full max-w-[480px] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-lg border border-black/10 bg-white px-6 py-6 shadow-sm sm:px-8 sm:py-7">
+      <main className="flex min-h-[100svh] flex-1 items-center justify-center overflow-y-auto px-4 py-6 sm:px-8 xl:h-screen xl:overflow-hidden">
+        <div className="w-full max-w-[480px] overflow-y-auto rounded-lg border border-black/10 bg-white px-4 py-5 shadow-sm sm:px-8 sm:py-7 xl:max-h-[calc(100vh-2rem)]">
           <div className="text-center">
             <Link href="/" className="inline-flex justify-center">
               <Image

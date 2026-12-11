@@ -240,7 +240,7 @@ export default function OurTeamPage() {
 
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         {/* Hero Section */}
-        <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4">
+        <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4">
           <div className="absolute inset-0 bg-black/20"></div>
           <div className="relative page-shell w-full z-10">
             <div className="text-center max-w-4xl mx-auto">

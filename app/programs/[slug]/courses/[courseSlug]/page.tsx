@@ -1005,7 +1005,7 @@ export default function CourseDetailPage({
         </div>
 
         {/* Hero Section Skeleton */}
-        <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4">
+        <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4">
           <div className="page-shell w-full">
             <div className="max-w-4xl mx-auto text-center">
               <div className="flex flex-col items-center justify-center min-h-[30vh]">
@@ -1157,7 +1157,7 @@ export default function CourseDetailPage({
       </div>
 
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4">
+      <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4">
         <div className="page-shell w-full">
           <div className="max-w-4xl mx-auto text-center">
             <span className="inline-block px-3 sm:px-4 py-1.5 sm:py-2 bg-white/20 backdrop-blur-sm rounded-full text-xs sm:text-sm font-semibold mb-4 sm:mb-6">

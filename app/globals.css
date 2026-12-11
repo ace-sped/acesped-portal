@@ -8,8 +8,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Geist", Arial, Helvetica, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-geist-sans: "Geist", Arial, Helvetica, sans-serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,7 +24,8 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans);
+  overflow-x: hidden;
 }
 
 /* Consistent horizontal gutters + max width for page content */
@@ -32,8 +35,36 @@ body {
     width: 100%;
     max-width: 1536px;
     margin-inline: auto;
-    padding-inline: max(6rem, env(safe-area-inset-left))
-      max(6rem, env(safe-area-inset-right));
+    padding-inline: max(1rem, env(safe-area-inset-left))
+      max(1rem, env(safe-area-inset-right));
+  }
+
+  @media (min-width: 640px) {
+    .page-shell {
+      padding-inline: max(1.5rem, env(safe-area-inset-left))
+        max(1.5rem, env(safe-area-inset-right));
+    }
+  }
+
+  @media (min-width: 768px) {
+    .page-shell {
+      padding-inline: max(2.5rem, env(safe-area-inset-left))
+        max(2.5rem, env(safe-area-inset-right));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .page-shell {
+      padding-inline: max(4rem, env(safe-area-inset-left))
+        max(4rem, env(safe-area-inset-right));
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .page-shell {
+      padding-inline: max(6rem, env(safe-area-inset-left))
+        max(6rem, env(safe-area-inset-right));
+    }
   }
 }
 

@@ -71,7 +71,7 @@ export default function ProgramsPage() {
               <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
               Back to Home
             </button>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 break-words">
+            <h1 className="text-3xl sm:text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 break-words">
               Our Programs
             </h1>
             <p className="text-base sm:text-lg lg:text-xl text-green-100 mb-6 sm:mb-8 break-words px-2">

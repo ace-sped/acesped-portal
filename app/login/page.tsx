@@ -127,7 +127,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="h-screen overflow-hidden bg-[#f4f6f5]">
+    <div className="min-h-[100svh] overflow-x-hidden bg-[#f4f6f5] lg:h-screen lg:overflow-hidden">
       <LoadErrorModal
         open={Boolean(errorModal)}
         title={errorModal?.title || 'Unable to Sign In'}
@@ -144,7 +144,7 @@ export default function LoginPage() {
         onSecondary={() => setErrorModal(null)}
       />
 
-      <div className="flex h-screen w-full overflow-hidden bg-[#f4f6f5]">
+      <div className="flex min-h-[100svh] w-full overflow-x-hidden bg-[#f4f6f5] lg:h-screen lg:overflow-hidden">
         {/* Left brand panel */}
         <aside className="relative hidden h-screen w-[48%] flex-col justify-between overflow-hidden px-10 py-10 text-white lg:flex xl:px-14">
           <Image
@@ -239,7 +239,7 @@ export default function LoginPage() {
         </aside>
 
         {/* Right form panel */}
-        <main className="relative flex h-screen flex-1 items-center justify-center overflow-hidden px-5 sm:px-8">
+        <main className="relative flex min-h-[100svh] flex-1 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8 lg:h-screen lg:overflow-hidden lg:py-0">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(3,158,29,0.07),transparent_45%)]"

@@ -225,7 +225,7 @@ export default function DLIDetailPage({
 
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         {/* Hero */}
-        <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4 overflow-hidden">
+        <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4 overflow-hidden">
           <div className="absolute inset-0 bg-black/20" />
           <div className="relative page-shell w-full z-10">
             <div className="absolute top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-2">

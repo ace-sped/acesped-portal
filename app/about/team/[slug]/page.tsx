@@ -188,7 +188,7 @@ export default function TeamDetailPage() {
         </div>
 
         {/* Hero Section */}
-        <section className={`relative bg-gradient-to-br ${getRoleColor(member.role)} text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4 overflow-y-auto`}>
+        <section className={`relative bg-gradient-to-br ${getRoleColor(member.role)} text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4 overflow-y-auto`}>
           <div className="page-shell w-full">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 items-center max-w-5xl mx-auto">
               {/* Profile Image */}

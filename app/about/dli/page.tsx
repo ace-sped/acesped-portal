@@ -101,7 +101,7 @@ export default function DLIPage() {
 
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         {/* Hero */}
-        <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4 overflow-hidden">
+        <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4 overflow-hidden">
           <div className="absolute inset-0 bg-black/20" />
           <div className="relative page-shell w-full z-10">
             <button
@@ -117,7 +117,7 @@ export default function DLIPage() {
               Log out
             </button>
             <div className="text-center max-w-3xl mx-auto pt-10">
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
                 DLI Milestone Documents
               </h1>
               <p className="text-xl md:text-2xl text-green-100 mb-4">

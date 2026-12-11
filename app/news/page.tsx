@@ -263,10 +263,10 @@ export default function NewsPage() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="bg-linear-to-br from-green-900 to-emerald-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4">
+      <section className="bg-linear-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4">
         <div className="page-shell w-full">
           <div className="text-center max-w-3xl mx-auto">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
               News & Events
             </h1>
             <p className="text-xl text-green-100 max-w-2xl mx-auto">

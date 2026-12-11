@@ -190,7 +190,7 @@ export default function AboutPage() {
                   <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full mb-4">
                     <Icon className="h-8 w-8 text-white" />
                   </div>
-                  <div className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-2">
+                  <div className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-2">
                     {achievement.metric}
                   </div>
                   <div className="text-gray-600 dark:text-gray-400">
@@ -214,7 +214,7 @@ export default function AboutPage() {
             </div>
             
             <div>
-              <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6">
                 Our Story
               </h2>
               <p className="text-lg text-gray-600 dark:text-gray-400 mb-6 leading-relaxed">
@@ -279,7 +279,7 @@ export default function AboutPage() {
       <section className="py-20 bg-gray-50 dark:bg-gray-950">
         <div className="page-shell">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
               Thematic Areas
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
@@ -315,7 +315,7 @@ export default function AboutPage() {
       <section className="py-20 bg-white dark:bg-gray-900">
         <div className="page-shell">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
               Our Core Values
             </h2>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
@@ -354,7 +354,7 @@ export default function AboutPage() {
         <div className="page-shell">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
             <div>
-              <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6">
+              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6">
                 Visit Us
               </h2>
               <p className="text-lg text-gray-600 dark:text-gray-400 mb-8 leading-relaxed">
@@ -422,7 +422,7 @@ export default function AboutPage() {
       {/* Call to Action */}
       <section className="py-20 bg-gradient-to-br from-green-900 to-emerald-900">
         <div className="page-shell text-center">
-          <h2 className="text-4xl md:text-5xl font-bold text-white mb-6">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6">
             Join Us in Shaping the Future
           </h2>
           <p className="text-xl text-white/90 mb-8 leading-relaxed">

@@ -34,7 +34,7 @@ export default function PolicyBriefsPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
       <Navbar />
 
-      <section className="relative bg-gradient-to-br from-green-800 via-emerald-800 to-teal-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4 overflow-hidden">
+      <section className="relative bg-gradient-to-br from-green-800 via-emerald-800 to-teal-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4 overflow-hidden">
         <div className="relative z-10 page-shell text-center">
           <div className="inline-flex items-center justify-center p-2 bg-emerald-800/50 rounded-full mb-4 backdrop-blur-sm border border-emerald-700/50">
             <ScrollText className="w-5 h-5 text-emerald-300 mr-2" />

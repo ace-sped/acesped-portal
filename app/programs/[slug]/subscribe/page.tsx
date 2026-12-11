@@ -506,7 +506,7 @@ export default function ProgramSubscriptionPage({
       </div>
 
       {/* Hero Section */}
-      <section className={`relative bg-gradient-to-br ${programColor} text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4`}>
+      <section className={`relative bg-gradient-to-br ${programColor} text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4`}>
         <div className="page-shell w-full">
           <div className="max-w-4xl mx-auto text-center">
             <button

@@ -462,7 +462,7 @@ export default function Navbar() {
 
         {/* Mobile Menu */}
         {isOpen && (
-          <div className="md:hidden absolute top-full left-0 right-0 bg-white shadow-lg border-t border-gray-200">
+          <div className="md:hidden absolute top-full left-0 right-0 max-h-[min(80vh,32rem)] overflow-y-auto overscroll-contain bg-white shadow-lg border-t border-gray-200">
             <div className="px-3 py-4 space-y-2 text-sm">
               {/* Mobile About Dropdown */}
               <div>

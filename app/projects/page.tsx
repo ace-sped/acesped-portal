@@ -144,7 +144,7 @@ export default function ProjectsPage() {
       <Navbar />
 
       {/* Hero */}
-      <div className="relative bg-linear-to-br from-green-800 via-emerald-800 to-teal-900 text-white h-[40vh] min-h-[40vh] page-shell overflow-hidden flex flex-col justify-center items-center py-4">
+      <div className="relative bg-linear-to-br from-green-800 via-emerald-800 to-teal-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 page-shell overflow-hidden flex flex-col justify-center items-center py-4">
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-green-400/20 blur-3xl mix-blend-screen" />
           <div className="absolute top-1/2 left-1/4 w-72 h-72 rounded-full bg-emerald-400/20 blur-3xl mix-blend-screen animate-pulse" />
@@ -165,7 +165,7 @@ export default function ProjectsPage() {
             <FolderGit2 className="w-4 h-4 text-emerald-200" />
             <span className="text-sm text-emerald-100">Research & Innovation</span>
           </div>
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight mb-4">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight mb-4">
             Projects
           </h1>
           <p className="text-emerald-100 text-lg leading-relaxed">
