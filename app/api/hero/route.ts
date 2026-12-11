@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { apiErrorPayload } from '@/lib/friendly-error';
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,11 +20,14 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({ success: true, slides });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error fetching hero slides:', error);
     return NextResponse.json(
-      { success: false, message: 'Failed to fetch hero slides' },
-      { status: 500 }
+      apiErrorPayload(
+        error,
+        "We couldn't load hero content right now. Please try again shortly."
+      ),
+      { status: 503 }
     );
   }
 }

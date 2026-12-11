@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ensureHeadlineStats } from '@/lib/headline-stats';
+import { apiErrorPayload } from '@/lib/friendly-error';
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,11 +13,14 @@ export async function GET(request: NextRequest) {
       success: true,
       stats: includeInactive ? stats : stats.filter((stat) => stat.isActive),
     });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error fetching headline stats:', error);
     return NextResponse.json(
-      { success: false, message: 'Failed to fetch headline stats' },
-      { status: 500 }
+      apiErrorPayload(
+        error,
+        "We couldn't load headline stats right now. Please try again shortly."
+      ),
+      { status: 503 }
     );
   }
 }

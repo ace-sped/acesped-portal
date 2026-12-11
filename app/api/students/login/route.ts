@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { SignJWT } from 'jose';
 import bcrypt from 'bcryptjs';
+import { apiErrorPayload } from '@/lib/friendly-error';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
@@ -123,20 +124,14 @@ export async function POST(request: NextRequest) {
     });
 
     return response;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Student login error:', error);
-    console.error('Error details:', {
-      message: error.message,
-      stack: error.stack,
-      name: error.name,
-    });
     return NextResponse.json(
-      {
-        success: false,
-        message: 'An error occurred during login',
-        error: process.env.NODE_ENV === 'development' ? error.message : undefined
-      },
-      { status: 500 }
+      apiErrorPayload(
+        error,
+        "We couldn't complete your login right now. Please try again in a moment."
+      ),
+      { status: 503 }
     );
   }
 }

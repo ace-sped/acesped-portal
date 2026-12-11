@@ -81,6 +81,31 @@ body {
   animation: shake 0.5s ease-in-out;
 }
 
+@keyframes swing-pendulum {
+  0% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+  100% {
+    transform: rotate(14deg);
+  }
+}
+
+.animate-swing,
+.animate-swing-delayed {
+  display: inline-block;
+  transform-origin: top center;
+  transform-box: fill-box;
+  will-change: transform;
+  animation-name: swing-pendulum;
+  animation-duration: 2.6s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-delay: 0s;
+}
+
 /* Smooth Scrolling */
 html {
   scroll-behavior: smooth;

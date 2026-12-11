@@ -1,21 +1,45 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Lock, Mail, Eye, EyeOff, LogIn, Loader2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+import LoadErrorModal from '@/app/components/LoadErrorModal';
+import {
+  getFriendlyErrorMessage,
+  isNetworkErrorMessage,
+  isTechnicalErrorMessage,
+} from '@/lib/friendly-error';
+
+const REMEMBER_KEY = 'acesped-staff-login-email';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [errorModal, setErrorModal] = useState<{ title: string; message: string } | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(REMEMBER_KEY);
+      if (saved) {
+        setEmail(saved);
+        setRememberMe(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setErrorModal(null);
     setLoading(true);
 
     try {
@@ -27,154 +51,324 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Login failed');
+      let data: { success?: boolean; message?: string; user?: { role?: string } } = {};
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
       }
 
-      // Redirect based on role
+      if (!response.ok) {
+        const raw = data.message || 'Login failed';
+        const isServiceIssue =
+          response.status >= 500 ||
+          isTechnicalErrorMessage(raw) ||
+          isNetworkErrorMessage(raw);
+
+        if (isServiceIssue) {
+          setErrorModal({
+            title: 'Unable to Sign In',
+            message: getFriendlyErrorMessage(
+              raw,
+              "We couldn't connect to the server right now. Please check your connection and try again."
+            ),
+          });
+        } else {
+          setError(raw || 'Invalid email or password.');
+        }
+        return;
+      }
+
+      try {
+        if (rememberMe) {
+          localStorage.setItem(REMEMBER_KEY, email.trim());
+        } else {
+          localStorage.removeItem(REMEMBER_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
+
       const roleToRoute: { [key: string]: string } = {
-        'SUPER_ADMIN': '/admin',
-        'Center_Leader': '/center-leader',
-        'Deputy_Center_Leader': '/deputy-center-leader',
-        'Center_Secretary': '/center-secretary',
-        'Academic_Program_Coordinator': '/academic-program-coordinator',
-        'Applied_Research_Coordinator': '/applied-research-coordinator',
-        'Head_of_Program': '/head-of-program',
-        'Co_Head_of_Program': '/co-head-of-program',
-        'Lecturer': '/lecturer',
-        'PG_Rep': '/pg-rep',
-        'Staff': '/staff',
-        'Head_of_Finance': '/head-of-finance',
-        'Industrial_Liaison_Officer': '/industrial-liaison-officer',
-        'ICT': '/ict',
-        'Monitoring_and_Evaluation_Officer': '/monitoring-and-evaluation-officer',
-        'Head_of_Innovation': '/head-of-innovation',
-        'HEAD_OF_INNOVATION': '/head-of-innovation',
+        SUPER_ADMIN: '/admin',
+        Center_Leader: '/center-leader',
+        Deputy_Center_Leader: '/deputy-center-leader',
+        Center_Secretary: '/center-secretary',
+        Academic_Program_Coordinator: '/academic-program-coordinator',
+        Applied_Research_Coordinator: '/applied-research-coordinator',
+        Head_of_Program: '/head-of-program',
+        Co_Head_of_Program: '/co-head-of-program',
+        Lecturer: '/lecturer',
+        PG_Rep: '/pg-rep',
+        Staff: '/staff',
+        Head_of_Finance: '/head-of-finance',
+        Industrial_Liaison_Officer: '/industrial-liaison-officer',
+        ICT: '/ict',
+        Monitoring_and_Evaluation_Officer: '/monitoring-and-evaluation-officer',
+        Head_of_Innovation: '/head-of-innovation',
+        HEAD_OF_INNOVATION: '/head-of-innovation',
         'Super Admin': '/admin',
-        'Super_Admin': '/admin',
+        Super_Admin: '/admin',
       };
 
-      const redirectRoute = roleToRoute[data.user.role] || '/';
+      const redirectRoute = roleToRoute[data.user?.role || ''] || '/';
       router.push(redirectRoute);
-    } catch (err: any) {
-      setError(err.message || 'Failed to login. Please check your credentials.');
+    } catch (err: unknown) {
+      setErrorModal({
+        title: 'Unable to Sign In',
+        message: getFriendlyErrorMessage(
+          err,
+          "We couldn't connect to the server right now. Please check your connection and try again."
+        ),
+      });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-900 to-emerald-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full">
-        {/* Logo and Header */}
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-4">
-            <div className="bg-white rounded-full p-4">
-              <img src="/images/ace-logo.png" alt="ACE-SPED" className="h-16 w-16 rounded-full object-contain" />
+    <div className="h-screen overflow-hidden bg-[#f4f6f5]">
+      <LoadErrorModal
+        open={Boolean(errorModal)}
+        title={errorModal?.title || 'Unable to Sign In'}
+        message={errorModal?.message}
+        onClose={() => setErrorModal(null)}
+        onRetry={() => {
+          setErrorModal(null);
+          const form = document.getElementById('staff-login-form') as HTMLFormElement | null;
+          form?.requestSubmit();
+        }}
+        retryLabel="Try Again"
+        retrying={loading}
+        secondaryLabel="Close"
+        onSecondary={() => setErrorModal(null)}
+      />
+
+      <div className="flex h-screen w-full overflow-hidden bg-[#f4f6f5]">
+        {/* Left brand panel */}
+        <aside className="relative hidden h-screen w-[48%] flex-col justify-between overflow-hidden px-10 py-10 text-white lg:flex xl:px-14">
+          <Image
+            src="/images/staff-login-bg.png"
+            alt=""
+            fill
+            priority
+            sizes="48vw"
+            className="object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#012a08]/92 via-[rgb(3,158,29)]/78 to-[#013d0c]/88" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.12]"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.45) 1px, transparent 1px)',
+              backgroundSize: '48px 48px',
+            }}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -top-24 -left-16 h-72 w-72 animate-pulse rounded-full bg-white/15 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute right-0 bottom-10 h-64 w-64 animate-pulse rounded-full bg-emerald-200/20 blur-3xl [animation-delay:1.2s]"
+          />
+
+          <div className="animate-swing pointer-events-none absolute top-10 right-10 z-20" aria-hidden>
+            <div className="flex w-10 flex-col items-center">
+              <svg width="20" height="52" viewBox="0 0 20 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="10" cy="5" r="4" stroke="white" strokeWidth="2" />
+                <path d="M10 9V52" stroke="white" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              <span className="relative -mt-1 h-10 w-10 overflow-hidden rounded-full bg-white ring-2 ring-white/90 shadow-md">
+                <Image src="/images/ace-logo.png" alt="" fill sizes="40px" className="object-contain" />
+              </span>
             </div>
           </div>
-          <h1 className="text-3xl font-bold text-white mb-2">Staff Portal</h1>
-          <p className="text-green-100">Sign in to your account</p>
-        </div>
+          <div className="animate-swing-delayed pointer-events-none absolute bottom-28 left-10 z-20" aria-hidden>
+            <div className="flex w-10 flex-col items-center">
+              <svg width="20" height="52" viewBox="0 0 20 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="10" cy="5" r="4" stroke="white" strokeWidth="2" />
+                <path d="M10 9V52" stroke="white" strokeWidth="2" strokeLinecap="round" />
+              </svg>
+              <span className="relative -mt-1 h-10 w-10 overflow-hidden rounded-full bg-white ring-2 ring-white/90 shadow-md">
+                <Image src="/images/ace-logo.png" alt="" fill sizes="40px" className="object-contain" />
+              </span>
+            </div>
+          </div>
 
-        {/* Login Form */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {error && (
-              <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-                <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
-              </div>
-            )}
+          <div className="relative z-10">
+            <Link href="/" className="group inline-flex items-center gap-3">
+              <span className="relative h-12 w-12 overflow-hidden rounded-full shadow-lg ring-2 ring-white/35">
+                <Image
+                  src="/images/ace-logo.png"
+                  alt="ACE-SPED"
+                  fill
+                  sizes="48px"
+                  className="object-contain bg-white"
+                />
+              </span>
+              <span>
+                <span className="block text-sm font-semibold tracking-wide transition-colors group-hover:text-white/90">
+                  ACE-SPED UNN
+                </span>
+                <span className="block text-xs text-white/70">Staff Portal</span>
+              </span>
+            </Link>
+          </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+          <div className="relative z-10 max-w-md">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/70">
+              Secure access
+            </p>
+            <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight xl:text-4xl">
+              Manage centre operations with confidence
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed text-white/80 xl:text-base">
+              Sign in to access administration tools, academic records, and institutional services.
+            </p>
+          </div>
+
+          <div className="relative z-10 flex items-center gap-6 text-xs text-white/65">
+            <span>Administration</span>
+            <span className="h-1 w-1 rounded-full bg-white/40" />
+            <span>Academics</span>
+            <span className="h-1 w-1 rounded-full bg-white/40" />
+            <span>ICT</span>
+          </div>
+        </aside>
+
+        {/* Right form panel */}
+        <main className="relative flex h-screen flex-1 items-center justify-center overflow-hidden px-5 sm:px-8">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(3,158,29,0.07),transparent_45%)]"
+          />
+
+          <div className="relative z-10 w-full max-w-[420px]">
+            <div className="mb-6 flex justify-center lg:hidden">
+              <Link href="/" className="inline-flex flex-col items-center gap-2">
+                <span className="relative h-14 w-14 overflow-hidden rounded-full shadow-md ring-4 ring-[rgb(3,158,29)]/15">
+                  <Image
+                    src="/images/ace-logo.png"
+                    alt="ACE-SPED"
+                    fill
+                    sizes="56px"
+                    className="object-contain bg-white"
+                  />
+                </span>
+                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[rgb(3,158,29)]">
+                  Staff Portal
+                </span>
+              </Link>
+            </div>
+
+            <div className="mb-7 hidden lg:block">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[rgb(3,158,29)]">
+                Staff Portal
+              </p>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#142034]">Welcome back</h1>
+              <p className="mt-1.5 text-sm text-black/55">
+                Enter your credentials to continue to the dashboard.
+              </p>
+            </div>
+
+            <div className="mb-5 text-center lg:hidden">
+              <h1 className="text-xl font-bold text-[#142034]">Staff Login</h1>
+              <p className="mt-1 text-sm text-black/55">
+                Africa Centre of Excellence for Sustainable Power and Energy Development
+              </p>
+            </div>
+
+            <form id="staff-login-form" onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5">
+                  <p className="text-sm text-red-700">{error}</p>
+                </div>
+              )}
+
+              <label className="block">
+                <span className="text-sm font-medium text-[#142034]">Staff email or ID</span>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                  placeholder="admin@aceportal.com"
+                  placeholder="staff@acesped.edu.ng"
                   required
+                  autoComplete="username"
+                  className="mt-1.5 w-full border border-black/12 bg-white px-3.5 py-2.5 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)] focus:ring-2 focus:ring-[rgb(3,158,29)]/15"
                 />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                Password
               </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-12 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                  placeholder="Enter your password"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+
+              <label className="block">
+                <span className="text-sm font-medium text-[#142034]">Password</span>
+                <div className="relative mt-1.5">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    required
+                    autoComplete="current-password"
+                    className="w-full border border-black/12 bg-white px-3.5 py-2.5 pr-16 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)] focus:ring-2 focus:ring-[rgb(3,158,29)]/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-black/50 transition-colors hover:text-[rgb(3,158,29)]"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </label>
+
+              <div className="flex items-center justify-between text-sm">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-black/65">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="accent-[rgb(3,158,29)]"
+                  />
+                  Remember me
+                </label>
+                <a
+                  href="#"
+                  onClick={(e) => e.preventDefault()}
+                  className="font-medium text-[rgb(3,158,29)] underline-offset-4 hover:underline"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-5 w-5" />
-                  ) : (
-                    <Eye className="h-5 w-5" />
-                  )}
-                </button>
+                  Forgot password?
+                </a>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  <LogIn className="h-5 w-5" />
-                  Sign In
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center space-y-2">
-            <div className="text-sm text-gray-600 dark:text-gray-400">
-              Are you a Lecturer?{' '}
               <button
-                onClick={() => router.push('/lecturer-login')}
-                className="text-green-600 hover:text-green-700 font-medium"
+                type="submit"
+                disabled={loading}
+                className="flex h-11 w-full items-center justify-center gap-2 bg-[rgb(3,158,29)] text-sm font-semibold text-white shadow-md shadow-[rgb(3,158,29)]/20 transition hover:bg-[rgb(2,140,25)] disabled:cursor-not-allowed disabled:opacity-70"
               >
-                Lecturer Portal
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  'Sign in to dashboard'
+                )}
               </button>
+            </form>
+
+            <div className="mt-6 flex items-center justify-between gap-3 text-xs text-black/45">
+              <Link href="/" className="transition-colors hover:text-[rgb(3,158,29)]">
+                Back to home
+              </Link>
+              <Link href="/students/login" className="transition-colors hover:text-[rgb(3,158,29)]">
+                Student login
+              </Link>
             </div>
           </div>
-
-          <div className="mt-4 text-center">
-            <button
-              onClick={() => router.push('/')}
-              className="text-sm text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400"
-            >
-              ← Back to Home
-            </button>
-          </div>
-        </div>
+        </main>
       </div>
     </div>
   );
 }
-

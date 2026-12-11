@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { apiErrorPayload } from '@/lib/friendly-error';
 import { prisma } from '@/lib/prisma';
 
 // GET single news article by slug (public endpoint)
@@ -46,11 +47,14 @@ export async function GET(
       success: true,
       news: article,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error fetching news article:', error);
     return NextResponse.json(
-      { success: false, message: 'Failed to fetch news article' },
-      { status: 500 }
+      apiErrorPayload(
+        error,
+        "We couldn't load this article right now. Please try again shortly."
+      ),
+      { status: 503 }
     );
   }
 }

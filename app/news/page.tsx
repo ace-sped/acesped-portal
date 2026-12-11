@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/app/components/navbar/page';
 import Footer from '@/app/components/footer/page';
+import LoadErrorModal from '@/app/components/LoadErrorModal';
+import { getFriendlyErrorMessage } from '@/lib/friendly-error';
 import { 
   Calendar, ArrowRight, Search, Filter, 
   Clock, User, Tag, ChevronRight, Loader2
@@ -83,6 +85,7 @@ export default function NewsPage() {
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [newsData, setNewsData] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorModal, setErrorModal] = useState<{ title: string; message: string } | null>(null);
 
   useEffect(() => {
     fetchNews();
@@ -91,16 +94,28 @@ export default function NewsPage() {
   const fetchNews = async () => {
     try {
       setLoading(true);
+      setErrorModal(null);
       const response = await fetch('/api/news');
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      let data: { success?: boolean; news?: any[]; message?: string } = {};
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
       }
       
-      const data = await response.json();
-      console.log('News API response:', data);
+      if (!response.ok || !data.success) {
+        setNewsData([]);
+        setErrorModal({
+          title: 'Unable to Load News',
+          message: getFriendlyErrorMessage(
+            data.message || `HTTP error! status: ${response.status}`,
+            "We couldn't connect to the server right now. Please check your connection and try again."
+          ),
+        });
+        return;
+      }
       
-      if (data.success && data.news) {
+      if (data.news) {
         // Transform database data to component format
         const news = Array.isArray(data.news) ? data.news.map((item: any, index: number) => ({
           id: item.id,
@@ -118,18 +133,20 @@ export default function NewsPage() {
               ? JSON.parse(item.tags) 
               : [],
         })) : [];
-        console.log(`Transformed ${news.length} news items`);
-        console.log('News images:', news.map((n: NewsItem) => ({ title: n.title, image: typeof n.image === 'string' ? n.image : 'imported' })));
         setNewsData(news);
       } else {
-        console.error('Failed to fetch news:', data.message || data.error || 'Unknown error');
-        console.error('Response data:', data);
         setNewsData([]);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error fetching news:', error);
-      console.error('Error details:', error.message || error);
       setNewsData([]);
+      setErrorModal({
+        title: 'Unable to Load News',
+        message: getFriendlyErrorMessage(
+          error,
+          "We couldn't connect to the server right now. Please check your connection and try again."
+        ),
+      });
     } finally {
       setLoading(false);
     }
@@ -229,6 +246,20 @@ export default function NewsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+      <LoadErrorModal
+        open={Boolean(errorModal)}
+        title={errorModal?.title || 'Unable to Load News'}
+        message={errorModal?.message}
+        onClose={() => setErrorModal(null)}
+        onRetry={() => {
+          void fetchNews();
+        }}
+        retryLabel="Try Again"
+        retrying={loading}
+        secondaryLabel="Close"
+        onSecondary={() => setErrorModal(null)}
+      />
+
       <Navbar />
 
       {/* Hero Section */}

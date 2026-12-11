@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { SignJWT } from 'jose';
 import bcrypt from 'bcryptjs';
+import { apiErrorPayload } from '@/lib/friendly-error';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
@@ -124,19 +125,14 @@ export async function POST(request: NextRequest) {
     });
 
     return response;
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Login error:', error);
-    if (error && typeof error === 'object') {
-      const err = error as { message?: unknown; name?: unknown; stack?: unknown };
-      console.error('Login error details:', {
-        name: err.name,
-        message: err.message,
-        stack: err.stack,
-      });
-    }
     return NextResponse.json(
-      { success: false, message: 'An error occurred during login' },
-      { status: 500 }
+      apiErrorPayload(
+        error,
+        "We couldn't complete your login right now. Please try again in a moment."
+      ),
+      { status: 503 }
     );
   }
 }

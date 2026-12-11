@@ -7,7 +7,7 @@
     "predev": "prisma generate",
     "prebuild": "prisma generate",
     "prestart": "prisma generate",
-    "dev": "next dev",
+    "dev": "node --dns-result-order=ipv4first ./node_modules/next/dist/bin/next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

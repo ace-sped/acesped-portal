@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { apiErrorPayload, isTechnicalErrorMessage } from '@/lib/friendly-error';
 
 // GET all news (public endpoint)
 export async function GET(request: NextRequest) {
@@ -18,9 +19,20 @@ export async function GET(request: NextRequest) {
       allNewsCount = await prisma.news.count();
       publishedCount = await prisma.news.count({ where: { isPublished: true } });
       console.log(`Total news in database: ${allNewsCount}, Published: ${publishedCount}`);
-    } catch (countError: any) {
+    } catch (countError: unknown) {
       console.error('Error counting news:', countError);
-      // Continue with query anyway
+      const countMessage =
+        countError instanceof Error ? countError.message : String(countError ?? '');
+      if (isTechnicalErrorMessage(countMessage)) {
+        return NextResponse.json(
+          apiErrorPayload(
+            countError,
+            "We couldn't connect to the server right now. Please try again shortly."
+          ),
+          { status: 503 }
+        );
+      }
+      // Continue with query for non-connection count failures
     }
     
     // Only show published news for public endpoint
@@ -59,16 +71,14 @@ export async function GET(request: NextRequest) {
       success: true,
       news: news || [],
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error fetching news:', error);
-    console.error('Error details:', error?.message, error?.stack);
     return NextResponse.json(
-      { 
-        success: false, 
-        message: 'Failed to fetch news',
-        error: error?.message || 'Unknown error'
-      },
-      { status: 500 }
+      apiErrorPayload(
+        error,
+        "We couldn't load news right now. Please try again shortly."
+      ),
+      { status: 503 }
     );
   }
 }

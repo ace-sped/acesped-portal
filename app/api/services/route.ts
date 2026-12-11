@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     console.error('Error fetching services:', error);
     return NextResponse.json(
       apiErrorPayload(error, 'Unable to load services. Please try again.'),
-      { status: 500 }
+      { status: 503 }
     );
   }
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { apiErrorPayload } from '@/lib/friendly-error';
 
 // GET YouTube videos (public endpoint)
 export async function GET(request: NextRequest) {
@@ -42,11 +43,17 @@ export async function GET(request: NextRequest) {
       success: true,
       videos,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error fetching YouTube videos:', error);
     return NextResponse.json(
-      { success: false, message: 'Failed to fetch videos', videos: [] },
-      { status: 500 }
+      {
+        ...apiErrorPayload(
+          error,
+          "We couldn't load videos right now. Please try again shortly."
+        ),
+        videos: [],
+      },
+      { status: 503 }
     );
   }
 }
