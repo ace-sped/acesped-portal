@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Navbar from '../../components/navbar/page';
 import Footer from '../../components/footer/page';
+import LoadErrorModal from '../../components/LoadErrorModal';
+import { getFriendlyErrorMessage } from '@/lib/friendly-error';
 import { 
   Users, Mail, Phone, Linkedin, Twitter, 
   GraduationCap, Award, Briefcase, BookOpen,
@@ -35,6 +37,7 @@ export default function OurTeamPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorModal, setErrorModal] = useState<{ title: string; message: string } | null>(null);
 
   const teamCategories = [
     { id: 'ALL', label: 'All Team', icon: Users },
@@ -51,14 +54,28 @@ export default function OurTeamPage() {
   const fetchTeamMembers = async () => {
     try {
       setLoading(true);
+      setErrorModal(null);
       const response = await fetch('/api/team');
-      
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      let data: { success?: boolean; team?: any[]; message?: string } = {};
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
       }
-      
-      const data = await response.json();
-      if (data.success && data.team) {
+
+      if (!response.ok || !data.success) {
+        setTeamMembers([]);
+        setErrorModal({
+          title: 'Unable to Load Team',
+          message: getFriendlyErrorMessage(
+            data.message || `Request failed (${response.status})`,
+            "We couldn't connect to the server right now. Please check your connection and try again."
+          ),
+        });
+        return;
+      }
+
+      if (data.team) {
         // Convert JSON fields to arrays
         const members = Array.isArray(data.team) ? data.team.map((member: any) => ({
           ...member,
@@ -77,12 +94,18 @@ export default function OurTeamPage() {
         })) : [];
         setTeamMembers(members);
       } else {
-        console.error('Failed to fetch team members:', data.message || data.error || 'Unknown error');
-        setTeamMembers([]); // Set empty array on error
+        setTeamMembers([]);
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error fetching team members:', error);
-      console.error('Error details:', error.message || error);
+      setTeamMembers([]);
+      setErrorModal({
+        title: 'Unable to Load Team',
+        message: getFriendlyErrorMessage(
+          error,
+          "We couldn't connect to the server right now. Please check your connection and try again."
+        ),
+      });
     } finally {
       setLoading(false);
     }
@@ -199,8 +222,22 @@ export default function OurTeamPage() {
 
   return (
     <>
+      <LoadErrorModal
+        open={Boolean(errorModal)}
+        title={errorModal?.title || 'Unable to Load Team'}
+        message={errorModal?.message}
+        onClose={() => setErrorModal(null)}
+        onRetry={() => {
+          void fetchTeamMembers();
+        }}
+        retryLabel="Try Again"
+        retrying={loading}
+        secondaryLabel="Close"
+        onSecondary={() => setErrorModal(null)}
+      />
+
       <Navbar />
-      
+
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         {/* Hero Section */}
         <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white h-[40vh] min-h-[40vh] flex flex-col justify-center items-center py-4">

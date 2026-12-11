@@ -1,12 +1,4 @@
-import dns from 'node:dns';
 import { PrismaClient } from '@prisma/client';
-
-// Prefer IPv4 for Neon/AWS hostnames — IPv6 connects often hang or fail on Windows.
-try {
-  dns.setDefaultResultOrder('ipv4first');
-} catch {
-  // Older Node versions may not support this.
-}
 
 // Prevent exhausting database connections during Next.js hot-reloads in development.
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };

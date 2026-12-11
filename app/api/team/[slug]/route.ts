@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { apiErrorPayload } from '@/lib/friendly-error';
 
 // GET single team member by slug (public endpoint)
 export async function GET(
@@ -26,11 +27,14 @@ export async function GET(
       success: true,
       team: teamMember,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Error fetching team member:', error);
     return NextResponse.json(
-      { success: false, message: 'Failed to fetch team member' },
-      { status: 500 }
+      apiErrorPayload(
+        error,
+        "We couldn't load this team member right now. Please try again shortly."
+      ),
+      { status: 503 }
     );
   }
 }
