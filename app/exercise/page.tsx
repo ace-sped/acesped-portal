@@ -13,11 +13,7 @@ interface AdmissionExercise {
     gender: string;
     program: string;
     level: string;
-    testScore: number;
-    comportment: number;
-    answer: number;
-    proposal: number;
-    total: number;
+    status?: string;
 }
 
 export default function AdmissionExercisePage() {
@@ -165,15 +161,20 @@ export default function AdmissionExercisePage() {
                                                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                                                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gender</th>
                                                     <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Program</th>
-                                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Test Score</th>
-                                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Comportment</th>
-                                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Answer</th>
-                                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Proposal</th>
-                                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider font-bold">Total</th>
+                                                    <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="bg-white divide-y divide-gray-200">
-                                                {exercises.map((exercise, index) => (
+                                                {exercises.map((exercise, index) => {
+                                                    const status = (exercise.status || 'PENDING').toUpperCase();
+                                                    const statusClass =
+                                                        status === 'APPROVED'
+                                                            ? 'bg-green-100 text-green-800'
+                                                            : status === 'REJECTED'
+                                                              ? 'bg-red-100 text-red-800'
+                                                              : 'bg-yellow-100 text-yellow-800';
+
+                                                    return (
                                                     <tr key={exercise.id || index} className="hover:bg-gray-50">
                                                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                                                             {exercise.applicationNumber}
@@ -190,23 +191,14 @@ export default function AdmissionExercisePage() {
                                                                 <span className="text-xs text-gray-400">{exercise.level}</span>
                                                             </div>
                                                         </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                            {exercise.testScore}
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                            {exercise.comportment}
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                            {exercise.answer}
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                            {exercise.proposal}
-                                                        </td>
-                                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900 bg-gray-50">
-                                                            {exercise.total}
+                                                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                                            <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded ${statusClass}`}>
+                                                                {status}
+                                                            </span>
                                                         </td>
                                                     </tr>
-                                                ))}
+                                                    );
+                                                })}
                                             </tbody>
                                         </table>
                                     </div>

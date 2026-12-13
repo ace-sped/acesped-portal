@@ -157,8 +157,6 @@ export default function Navbar() {
   const admissionDropdown = [
     { name: 'Admission Exercise', href: '/services', onClick: () => router.push('/exercise') },
     { name: 'Admission List', href: '/admission-list', onClick: () => router.push('/admission-list') },
-    { name: 'Accept Admission', href: '/acceptance', onClick: () => router.push('/acceptance') },
-    { name: 'Admission Letter', href: '/admission-letter', onClick: () => router.push('/admission-letter') },
   ];
 
   const servicesDropdown = [

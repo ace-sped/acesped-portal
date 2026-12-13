@@ -1,16 +1,17 @@
 "use client"
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, Shield, Settings, FileText,
-  Activity, Database, LogOut, Menu, X, ChevronDown, ChevronRight,
+  LogOut, Menu, X, ChevronDown,
   Bell, Search, User, UserPlus, BookOpen, GraduationCap, Newspaper, UserCircle, ClipboardList, Share, Youtube, Key, Mail, Blocks, Image as ImageIcon, Wallet, ArrowRightLeft
 } from 'lucide-react';
-import { useRoleNavigation, type RoleNavChild, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
+import { useRoleNavigation, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
+import { useDashboardSidebar } from '@/app/hooks/useDashboardSidebar';
 import SidebarNavSkeleton from '@/app/components/shared/SidebarNavSkeleton';
+import DashboardSidebarNav from '@/app/components/shared/DashboardSidebarNav';
 
 const ACADEMICS_NAV: RoleNavItem = {
   name: 'Academics',
@@ -133,131 +134,6 @@ function withAdminFlyoutMenus(items: RoleNavItem[]): RoleNavItem[] {
   return ensureMenuAfter(withSettings, REPORTS_NAV, ['Share Docs']);
 }
 
-function isNavTreeActive(item: RoleNavChild, pathname: string): boolean {
-  if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
-  return item.children?.some((child) => isNavTreeActive(child, pathname)) ?? false;
-}
-
-function NavFlyoutItem({
-  item,
-  pathname,
-  onNavigate,
-  keepParentOpen,
-}: {
-  item: RoleNavChild;
-  pathname: string;
-  onNavigate?: () => void;
-  keepParentOpen?: () => void;
-}) {
-  const ChildIcon = item.icon;
-  const hasChildren = Boolean(item.children?.length);
-  const childActive = isNavTreeActive(item, pathname);
-  const [nestedOpen, setNestedOpen] = useState(false);
-  const [nestedPos, setNestedPos] = useState({ top: 0, left: 0 });
-  const rowRef = useRef<HTMLDivElement | null>(null);
-  const nestedCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const clearNestedClose = () => {
-    if (nestedCloseTimeout.current) {
-      clearTimeout(nestedCloseTimeout.current);
-      nestedCloseTimeout.current = null;
-    }
-  };
-
-  const openNested = () => {
-    clearNestedClose();
-    keepParentOpen?.();
-    const el = rowRef.current;
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      const menuWidth = 224;
-      const pad = 8;
-      const left = Math.min(rect.right + 4, window.innerWidth - menuWidth - pad);
-      const top = Math.min(Math.max(pad, rect.top), window.innerHeight - 240);
-      setNestedPos({ top, left: Math.max(pad, left) });
-    }
-    setNestedOpen(true);
-  };
-
-  const scheduleCloseNested = () => {
-    clearNestedClose();
-    nestedCloseTimeout.current = setTimeout(() => {
-      setNestedOpen(false);
-    }, 120);
-  };
-
-  useEffect(() => {
-    return () => clearNestedClose();
-  }, []);
-
-  if (!hasChildren) {
-    return (
-      <Link
-        href={item.href}
-        role="menuitem"
-        onClick={onNavigate}
-        className={`flex items-center px-4 py-2.5 text-sm transition-colors ${
-          childActive ? 'bg-white text-green-800' : 'text-white hover:bg-white/15'
-        }`}
-      >
-        <ChildIcon className={`h-4 w-4 mr-3 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
-        <span className="font-semibold">{item.name}</span>
-      </Link>
-    );
-  }
-
-  return (
-    <div
-      ref={rowRef}
-      className="relative"
-      onMouseEnter={openNested}
-      onMouseLeave={scheduleCloseNested}
-    >
-      <button
-        type="button"
-        role="menuitem"
-        aria-haspopup="menu"
-        aria-expanded={nestedOpen}
-        onClick={openNested}
-        className={`flex w-full items-center justify-between px-4 py-2.5 text-sm transition-colors ${
-          childActive ? 'bg-white text-green-800' : 'text-white hover:bg-white/15'
-        }`}
-      >
-        <span className="flex min-w-0 items-center">
-          <ChildIcon className={`h-4 w-4 mr-3 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
-          <span className="truncate font-semibold">{item.name}</span>
-        </span>
-        <ChevronRight className={`ml-2 h-3.5 w-3.5 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
-      </button>
-
-      {nestedOpen &&
-        createPortal(
-          <div
-            className="fixed z-[60] max-h-[min(60vh,24rem)] w-[min(14rem,calc(100vw-1rem))] min-w-52 overflow-y-auto rounded-lg border border-green-800 bg-green-900 py-2 shadow-xl"
-            style={{ left: nestedPos.left, top: nestedPos.top }}
-            onMouseEnter={openNested}
-            onMouseLeave={scheduleCloseNested}
-            role="menu"
-          >
-            {item.children!.map((nested) => (
-              <NavFlyoutItem
-                key={nested.name}
-                item={nested}
-                pathname={pathname}
-                onNavigate={onNavigate}
-                keepParentOpen={() => {
-                  keepParentOpen?.();
-                  openNested();
-                }}
-              />
-            ))}
-          </div>,
-          document.body
-        )}
-    </div>
-  );
-}
-
 interface AdminLayoutProps {
   children: React.ReactNode;
   noPageScroll?: boolean;
@@ -273,16 +149,16 @@ interface CurrentUser {
 }
 
 export default function AdminLayout({ children, noPageScroll = false }: AdminLayoutProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
+  const {
+    sidebarOpen,
+    isMobile,
+    closeSidebar,
+    toggleSidebar,
+    onNavigate,
+  } = useDashboardSidebar();
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [openFlyout, setOpenFlyout] = useState<string | null>(null);
-  const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
-  const [mounted, setMounted] = useState(false);
-  const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
-  const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const {
@@ -298,29 +174,6 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
     () => (fromDatabase ? rawNavigation : withAdminFlyoutMenus(FALLBACK_NAVIGATION)),
     [fromDatabase, rawNavigation]
   );
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Handle window resize
-  useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth < 768;
-      setIsMobile(mobile);
-      if (mobile) {
-        setSidebarOpen(false);
-      } else {
-        setSidebarOpen(true);
-      }
-    };
-
-    // Initial check
-    handleResize();
-
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   // Fetch current user on mount
   useEffect(() => {
@@ -387,64 +240,22 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
     return currentUser.email.split('@')[0];
   };
 
-  const clearFlyoutClose = () => {
-    if (flyoutCloseTimeout.current) {
-      clearTimeout(flyoutCloseTimeout.current);
-      flyoutCloseTimeout.current = null;
-    }
-  };
-
-  const openNavFlyout = (name: string) => {
-    clearFlyoutClose();
-    const el = flyoutItemRefs.current[name];
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      const menuWidth = 256;
-      const viewportPad = 8;
-      if (window.innerWidth < 768) {
-        const left = Math.min(
-          Math.max(viewportPad, rect.left),
-          Math.max(viewportPad, window.innerWidth - menuWidth - viewportPad)
-        );
-        const top = Math.min(rect.bottom + 4, Math.max(viewportPad, window.innerHeight - 320));
-        setFlyoutPos({ top, left });
-      } else {
-        const left = Math.min(rect.right + 4, window.innerWidth - menuWidth - viewportPad);
-        setFlyoutPos({ top: Math.max(viewportPad, rect.top), left: Math.max(viewportPad, left) });
-      }
-    }
-    setOpenFlyout(name);
-  };
-
-  const scheduleCloseNavFlyout = () => {
-    clearFlyoutClose();
-    flyoutCloseTimeout.current = setTimeout(() => {
-      setOpenFlyout(null);
-    }, 150);
-  };
-
-  useEffect(() => {
-    return () => clearFlyoutClose();
-  }, []);
-
-  useEffect(() => {
-    setOpenFlyout(null);
-  }, [pathname]);
-
   return (
     <div className={`${noPageScroll ? 'h-[100svh] overflow-hidden' : 'min-h-[100svh]'} bg-gray-50 dark:bg-gray-900`}>
       {/* Mobile Sidebar Backdrop */}
-      {isMobile && sidebarOpen && (
+      {isMobile && sidebarOpen ? (
         <div
-          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px]"
-          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[1px] md:hidden"
+          onClick={closeSidebar}
+          aria-hidden="true"
         />
-      )}
+      ) : null}
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 z-40 h-[100svh] w-[min(16rem,85vw)] max-w-64 transition-transform duration-300 bg-linear-to-b from-green-900 to-emerald-900 border-r border-green-950 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-          } md:w-64`}
+        className={`fixed top-0 left-0 z-40 h-[100svh] w-[min(16rem,85vw)] max-w-64 transition-transform duration-300 bg-linear-to-b from-green-900 to-emerald-900 border-r border-green-950 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        } md:w-64`}
       >
         <div className="flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
           {/* Logo */}
@@ -460,15 +271,14 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
                 <p className="truncate text-xs text-green-100 font-medium">Super Admin</p>
               </div>
             </Link>
-            {isMobile && (
-              <button
-                onClick={() => setSidebarOpen(false)}
-                className="shrink-0 rounded-md p-1.5 hover:bg-white/15 md:hidden"
-                aria-label="Close sidebar"
-              >
-                <X className="h-5 w-5 text-white" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={closeSidebar}
+              className="shrink-0 rounded-md p-1.5 hover:bg-white/15 md:hidden"
+              aria-label="Close sidebar"
+            >
+              <X className="h-5 w-5 text-white" />
+            </button>
           </div>
 
           {/* Navigation */}
@@ -476,89 +286,14 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
             {loadingNav ? (
               <SidebarNavSkeleton tone="dark" count={10} />
             ) : (
-            <ul className="space-y-1">
-              {navigation.map((item) => {
-                const Icon = item.icon;
-                const hasChildren = Boolean(item.children?.length);
-                const isChildActive =
-                  item.children?.some((child) => isNavTreeActive(child, pathname)) ?? false;
-                const isActive = hasChildren
-                  ? isChildActive
-                  : pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
-
-                if (hasChildren) {
-                  const isFlyoutOpen = openFlyout === item.name;
-                  return (
-                    <li
-                      key={item.name}
-                      ref={(el) => {
-                        flyoutItemRefs.current[item.name] = el;
-                      }}
-                      className="relative"
-                      onMouseEnter={() => openNavFlyout(item.name)}
-                      onMouseLeave={scheduleCloseNavFlyout}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => openNavFlyout(item.name)}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${isActive
-                          ? 'bg-white text-green-800 shadow-sm'
-                          : 'text-white hover:bg-white/15'
-                          }`}
-                        aria-expanded={isFlyoutOpen}
-                        aria-haspopup="menu"
-                      >
-                        <span className="flex items-center">
-                          <Icon className={`h-4 w-4 mr-2.5 shrink-0 ${isActive ? 'text-green-700' : 'text-white'}`} />
-                          <span className="text-sm font-semibold">{item.name}</span>
-                        </span>
-                        <ChevronRight className={`h-3.5 w-3.5 transition-transform ${isFlyoutOpen ? 'translate-x-0.5' : ''} ${isActive ? 'text-green-700' : 'text-white'}`} />
-                      </button>
-
-                      {mounted && isFlyoutOpen && createPortal(
-                        <div
-                          className="fixed z-50 max-h-[min(70vh,28rem)] w-[min(16rem,calc(100vw-1rem))] min-w-52 overflow-y-auto rounded-lg border border-green-800 bg-green-900 py-2 shadow-xl"
-                          style={{ left: flyoutPos.left, top: flyoutPos.top }}
-                          onMouseEnter={() => openNavFlyout(item.name)}
-                          onMouseLeave={scheduleCloseNavFlyout}
-                          role="menu"
-                        >
-                          {item.children!.map((child) => (
-                            <NavFlyoutItem
-                              key={child.name}
-                              item={child}
-                              pathname={pathname}
-                              onNavigate={() => {
-                                setOpenFlyout(null);
-                                if (isMobile) setSidebarOpen(false);
-                              }}
-                              keepParentOpen={() => openNavFlyout(item.name)}
-                            />
-                          ))}
-                        </div>,
-                        document.body
-                      )}
-                    </li>
-                  );
-                }
-
-                return (
-                  <li key={item.name}>
-                    <Link
-                      href={item.href}
-                      onClick={() => isMobile && setSidebarOpen(false)}
-                      className={`flex items-center px-3 py-2 rounded-lg transition-colors ${isActive
-                        ? 'bg-white text-green-800 shadow-sm'
-                        : 'text-white hover:bg-white/15'
-                        }`}
-                    >
-                      <Icon className={`h-4 w-4 mr-2.5 shrink-0 ${isActive ? 'text-green-700' : 'text-white'}`} />
-                      <span className="text-sm font-semibold">{item.name}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+              <DashboardSidebarNav
+                navigation={navigation}
+                pathname={pathname}
+                isMobile={isMobile}
+                onNavigate={onNavigate}
+                rootHref="/admin"
+                compact
+              />
             )}
           </nav>
 
@@ -603,8 +338,9 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
 
       {/* Main Content */}
       <div
-        className={`min-w-0 max-w-full overflow-x-hidden transition-all duration-300 ${sidebarOpen && !isMobile ? 'md:ml-64' : 'ml-0'
-          } ${noPageScroll ? 'flex h-[100svh] flex-col' : ''}`}
+        className={`min-w-0 max-w-full overflow-x-hidden transition-all duration-300 ${
+          sidebarOpen && !isMobile ? 'md:ml-64' : 'ml-0'
+        } ${noPageScroll ? 'flex h-[100svh] flex-col' : ''}`}
       >
         {/* Top Bar */}
         <header
@@ -615,8 +351,9 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
           <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               <button
-                onClick={() => setSidebarOpen(!sidebarOpen)}
-                className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                type="button"
+                onClick={toggleSidebar}
+                className="hidden shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 md:inline-flex dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                 aria-label="Toggle sidebar"
               >
                 <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
@@ -631,6 +368,9 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
                   className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pr-4 pl-9 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-green-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                 />
               </div>
+              <p className="truncate text-sm font-semibold text-gray-800 md:hidden dark:text-gray-100">
+                ACE Portal
+              </p>
             </div>
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -701,16 +441,26 @@ export default function AdminLayout({ children, noPageScroll = false }: AdminLay
                   </div>
                 ) : null}
               </div>
+
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                className="inline-flex shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 md:hidden dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={sidebarOpen}
+              >
+                {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
             </div>
           </div>
         </header>
 
         {/* Page Content */}
         <main
-          className={`min-w-0 max-w-full px-3 sm:px-6 lg:px-8 xl:px-10 ${
+          className={`min-w-0 max-w-full p-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8 xl:px-10 ${
             noPageScroll
-              ? 'min-h-0 flex-1 overflow-hidden py-3'
-              : 'min-h-[calc(100svh-3.5rem)] py-4 sm:py-6 lg:py-8 pb-[max(1.5rem,env(safe-area-inset-bottom))]'
+              ? 'min-h-0 flex-1 overflow-hidden'
+              : 'min-h-[calc(100svh-3.5rem)] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-[max(1.5rem,env(safe-area-inset-bottom))]'
           }`}
         >
           {children}

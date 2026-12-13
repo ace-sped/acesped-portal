@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Navbar from '../components/navbar/page';
 import Footer from '../components/footer/page';
-import { GraduationCap, Globe2, Loader2, Search } from 'lucide-react';
+import { Filter, GraduationCap, Globe2, Loader2, Search, X } from 'lucide-react';
 
 interface AdmissionRecord {
   id: string;
@@ -23,6 +23,20 @@ export default function AdmissionListPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [records, setRecords] = useState<AdmissionRecord[]>([]);
+  const [searchInput, setSearchInput] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [programFilter, setProgramFilter] = useState('ALL');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchTerm(searchInput.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    setSearchInput('');
+    setSearchTerm('');
+    setProgramFilter('ALL');
+  }, [session]);
 
   useEffect(() => {
     const fetchAdmissions = async () => {
@@ -36,74 +50,174 @@ export default function AdmissionListPage() {
           throw new Error(data?.message || 'Failed to load admission list.');
         }
         setRecords(data.admissions || []);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Admission list error:', err);
-        setError(err?.message || 'Unable to load admission list at this time.');
+        setError(
+          err instanceof Error ? err.message : 'Unable to load admission list at this time.'
+        );
         setRecords([]);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchAdmissions();
+    void fetchAdmissions();
   }, [session]);
+
+  const programOptions = useMemo(() => {
+    const programs = new Set<string>();
+    for (const record of records) {
+      const program = (record.programChoice || '').trim();
+      if (program) programs.add(program);
+    }
+    return Array.from(programs).sort((a, b) => a.localeCompare(b));
+  }, [records]);
+
+  const filteredRecords = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    return records.filter((record) => {
+      if (programFilter !== 'ALL' && (record.programChoice || '').trim() !== programFilter) {
+        return false;
+      }
+      if (!term) return true;
+      const haystack = [
+        record.firstname,
+        record.surname,
+        record.applicationNumber,
+        record.programChoice,
+        record.nationality,
+        record.state,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(term);
+    });
+  }, [records, searchTerm, programFilter]);
+
+  const clearFilters = () => {
+    setSearchInput('');
+    setSearchTerm('');
+    setProgramFilter('ALL');
+  };
+
+  const hasActiveFilters = Boolean(searchTerm) || programFilter !== 'ALL';
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <Navbar />
       <main className="page-shell py-16">
-        <div className="text-center mb-12">
-          <span className="inline-flex items-center px-4 py-1 rounded-full text-sm font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300 mb-4">
-            <GraduationCap className="h-4 w-4 mr-2" />
+        <div className="mb-12 text-center">
+          <span className="mb-4 inline-flex items-center rounded-full bg-green-100 px-4 py-1 text-sm font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
+            <GraduationCap className="mr-2 h-4 w-4" />
             Admission List
           </span>
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">Approved Applicants</h1>
-          <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+          <h1 className="mb-4 text-4xl font-bold text-gray-900 dark:text-white">
+            Approved Applicants
+          </h1>
+          <p className="mx-auto max-w-2xl text-lg text-gray-600 dark:text-gray-400">
             Select an admission session to view applicants who have been offered admission.
           </p>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 mb-10 border border-gray-100 dark:border-gray-700 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <p className="text-sm uppercase text-gray-500 dark:text-gray-400 mb-1">Admission Session</p>
-            <select
-              value={session}
-              onChange={(e) => setSession(e.target.value)}
-              className="px-4 py-2 bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 dark:text-white"
-            >
-              {sessionOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
-            <Search className="h-4 w-4 mr-2" />
-            {records.length > 0
-              ? `${records.length} applicant${records.length > 1 ? 's' : ''} admitted`
-              : 'No admitted applicants for this session'}
+        <div className="mb-6 rounded-2xl border border-gray-100 bg-white p-4 shadow-lg dark:border-gray-700 dark:bg-gray-800 sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="grid flex-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-600 dark:text-gray-300">
+                  Admission Session
+                </label>
+                <select
+                  value={session}
+                  onChange={(e) => setSession(e.target.value)}
+                  className="h-11 w-full rounded-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-green-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                >
+                  {sessionOptions.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-600 dark:text-gray-300">
+                  Search
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="search"
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    placeholder="Name, application number..."
+                    className="h-11 w-full rounded-lg border border-gray-300 bg-gray-50 py-2 pl-10 pr-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-green-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-600 dark:text-gray-300">
+                  Program
+                </label>
+                <div className="relative">
+                  <Filter className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+                  <select
+                    value={programFilter}
+                    onChange={(e) => setProgramFilter(e.target.value)}
+                    className="h-11 w-full appearance-none rounded-lg border border-gray-300 bg-gray-50 py-2 pl-10 pr-8 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-green-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white"
+                  >
+                    <option value="ALL">All programs</option>
+                    {programOptions.map((program) => (
+                      <option key={program} value={program}>
+                        {program}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-gray-200 px-3 text-sm font-medium text-gray-600 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                >
+                  <X className="h-4 w-4" />
+                  Clear filters
+                </button>
+              ) : null}
+              <p className="text-sm text-gray-500 dark:text-gray-400">
+                {loading
+                  ? 'Loading...'
+                  : `${filteredRecords.length} of ${records.length} applicant${
+                      records.length === 1 ? '' : 's'
+                    }`}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 overflow-hidden">
+        <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50 dark:bg-gray-900/40">
                 <tr>
-                  <th className="text-left py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Applicant Name
                   </th>
-                  <th className="text-left py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Application Number
                   </th>
-                  <th className="text-left py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Program
                   </th>
-                  <th className="text-left py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Nationality
                   </th>
-                  <th className="text-left py-4 px-6 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                     State
                   </th>
                 </tr>
@@ -119,35 +233,48 @@ export default function AdmissionListPage() {
                     </td>
                   </tr>
                 )}
-                {!loading && records.length === 0 && (
+                {!loading && filteredRecords.length === 0 && (
                   <tr>
                     <td colSpan={5} className="py-10 text-center text-gray-500 dark:text-gray-400">
-                      No admitted applicants found for {session}.
+                      {records.length === 0
+                        ? `No admitted applicants found for ${session}.`
+                        : 'No applicants match your search or program filter.'}
                     </td>
                   </tr>
                 )}
                 {!loading &&
-                  records.map((record) => (
-                    <tr key={record.id} className="border-t border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900/20 transition-colors">
-                      <td className="py-4 px-6">
+                  filteredRecords.map((record) => (
+                    <tr
+                      key={record.id}
+                      className="border-t border-gray-100 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-900/20"
+                    >
+                      <td className="px-6 py-4">
                         <div className="font-semibold text-gray-900 dark:text-white">
                           {record.firstname} {record.surname}
                         </div>
                       </td>
-                      <td className="py-4 px-6 font-mono text-sm text-gray-700 dark:text-gray-300">{record.applicationNumber}</td>
-                      <td className="py-4 px-6 text-gray-700 dark:text-gray-300">{record.programChoice || '—'}</td>
-                      <td className="py-4 px-6 text-gray-700 dark:text-gray-300 flex items-center space-x-2">
-                        <Globe2 className="h-4 w-4 text-gray-400" />
-                        <span>{record.nationality || '—'}</span>
+                      <td className="px-6 py-4 font-mono text-sm text-gray-700 dark:text-gray-300">
+                        {record.applicationNumber}
                       </td>
-                      <td className="py-4 px-6 text-gray-700 dark:text-gray-300">{record.state || '—'}</td>
+                      <td className="px-6 py-4 text-gray-700 dark:text-gray-300">
+                        {record.programChoice || '—'}
+                      </td>
+                      <td className="px-6 py-4 text-gray-700 dark:text-gray-300">
+                        <span className="inline-flex items-center gap-2">
+                          <Globe2 className="h-4 w-4 text-gray-400" />
+                          <span>{record.nationality || '—'}</span>
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-gray-700 dark:text-gray-300">
+                        {record.state || '—'}
+                      </td>
                     </tr>
                   ))}
               </tbody>
             </table>
           </div>
           {error && (
-            <div className="p-4 bg-red-50 dark:bg-red-900/20 text-sm text-red-700 dark:text-red-300 border-t border-red-200 dark:border-red-800">
+            <div className="border-t border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300">
               {error}
             </div>
           )}
@@ -157,16 +284,3 @@ export default function AdmissionListPage() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

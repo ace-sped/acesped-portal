@@ -127,141 +127,196 @@ export default function StudentLoginPage() {
         onSecondary={() => setErrorModal(null)}
       />
 
-      <main className="flex min-h-[100svh] flex-1 items-center justify-center px-4 py-5 sm:px-8 xl:h-screen xl:overflow-hidden">
-        <div className="w-full max-w-[480px] rounded-lg border border-black/10 bg-white px-4 py-4 shadow-sm sm:px-8 sm:py-6">
-          <div className="text-center">
-            <Link href="/" className="inline-flex justify-center">
-              <Image
-                src="/images/ace-logo.png"
-                alt="ACE-SPED logo"
-                width={56}
-                height={56}
-                className="rounded-full object-contain ring-4 ring-[rgb(3,158,29)]/15 bg-white"
+      <main className="relative flex min-h-[100svh] flex-1 items-center justify-center px-4 py-6 sm:px-8 xl:h-screen xl:overflow-hidden xl:py-5">
+        {/* Mobile atmosphere only */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-[rgb(3,158,29)]/14 via-[rgb(3,158,29)]/5 to-transparent xl:hidden"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-10 right-[-18%] h-52 w-52 rounded-full bg-[rgb(3,158,29)]/12 blur-3xl xl:hidden"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-40 left-[-20%] h-44 w-44 rounded-full bg-emerald-200/35 blur-3xl xl:hidden"
+        />
+
+        <div className="relative z-10 w-full max-w-[480px]">
+          {/* Mobile brand header */}
+          <div className="mb-4 xl:hidden">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#013d0c] via-[rgb(3,158,29)] to-[#02a822] px-5 pb-6 pt-5 text-white shadow-lg shadow-[rgb(3,158,29)]/25">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)',
+                  backgroundSize: '28px 28px',
+                }}
               />
-            </Link>
-            <h1 className="mt-3 text-base font-bold leading-snug text-[#142034] sm:text-lg">
-              Africa Centre of Excellence for Sustainable Power and Energy Development
-            </h1>
-            <p className="mt-1 text-sm text-black/60">Login to gain access</p>
+              <div className="relative z-10 flex flex-col items-center text-center">
+                <Link href="/" className="inline-flex flex-col items-center gap-2.5">
+                  <span className="relative h-16 w-16 overflow-hidden rounded-full bg-white shadow-md ring-4 ring-white/30">
+                    <Image
+                      src="/images/ace-logo.png"
+                      alt="ACE-SPED logo"
+                      fill
+                      sizes="64px"
+                      className="object-contain"
+                    />
+                  </span>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                    Student Portal
+                  </span>
+                </Link>
+                <h1 className="mt-3 text-2xl font-bold tracking-tight">Welcome back</h1>
+                <p className="mt-1.5 max-w-[18rem] text-sm leading-relaxed text-white/75">
+                  Sign in with your registration number to continue.
+                </p>
+              </div>
+            </div>
           </div>
 
-          <form id="student-login-form" onSubmit={handleSubmit} className="mt-5 space-y-3.5 text-left">
-            {error && (
-              <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5">
-                <p className="text-sm text-red-700">{error}</p>
-              </div>
-            )}
-
-            <label className="block">
-              <span className="text-sm font-medium text-[#142034]">Username</span>
-              <input
-                type="text"
-                value={matricNumber}
-                onChange={(e) => setMatricNumber(e.target.value.toLowerCase())}
-                placeholder="Enter username"
-                required
-                autoComplete="username"
-                className="mt-1.5 w-full border border-black/15 bg-white px-3.5 py-2.5 lowercase text-[#142034] outline-none transition focus:border-[rgb(3,158,29)]"
-              />
-            </label>
-
-            <label className="block">
-              <span className="text-sm font-medium text-[#142034]">Password</span>
-              <div className="relative mt-1.5">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
-                  required
-                  autoComplete="current-password"
-                  className="w-full border border-black/15 bg-white px-3.5 py-2.5 pr-16 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)]"
+          <div className="rounded-lg border border-black/10 bg-white px-4 py-4 shadow-sm sm:px-8 sm:py-6 max-xl:rounded-2xl max-xl:border-black/[0.06] max-xl:px-5 max-xl:py-6 max-xl:shadow-[0_12px_40px_-12px_rgba(20,32,52,0.18)]">
+            <div className="hidden text-center xl:block">
+              <Link href="/" className="inline-flex justify-center">
+                <Image
+                  src="/images/ace-logo.png"
+                  alt="ACE-SPED logo"
+                  width={56}
+                  height={56}
+                  className="rounded-full object-contain ring-4 ring-[rgb(3,158,29)]/15 bg-white"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-black/55 hover:text-[rgb(3,158,29)]"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-              </div>
-            </label>
-
-            <div className="flex items-center justify-between text-sm">
-              <label className="inline-flex items-center gap-2 text-black/70">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="accent-[rgb(3,158,29)]"
-                />
-                Remember me
-              </label>
-              <Link
-                href="/students/forgot-password"
-                className="font-medium text-[rgb(3,158,29)] hover:underline"
-              >
-                Forgot Password?
               </Link>
+              <h1 className="mt-3 text-base font-bold leading-snug text-[#142034] sm:text-lg">
+                Africa Centre of Excellence for Sustainable Power and Energy Development
+              </h1>
+              <p className="mt-1 text-sm text-black/60">Login to gain access</p>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 bg-[rgb(3,158,29)] py-2.5 text-sm font-semibold text-white transition hover:bg-[rgb(2,140,25)] disabled:opacity-70"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                'Sign in'
+            <div className="mb-1 text-center xl:hidden">
+              <p className="text-sm font-medium text-[#142034]">Login to gain access</p>
+            </div>
+
+            <form id="student-login-form" onSubmit={handleSubmit} className="mt-5 space-y-3.5 text-left max-xl:mt-4">
+              {error && (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5">
+                  <p className="text-sm text-red-700">{error}</p>
+                </div>
               )}
-            </button>
-          </form>
 
-          <div className="mt-4 border-t border-black/[.08] pt-3">
-            <button
-              type="button"
-              onClick={() => setShowInstructions((prev) => !prev)}
-              className="flex w-full items-center justify-between text-left text-sm font-medium text-[#142034]"
-            >
-              <span>Registration instructions</span>
-              <span className="text-black/40">{showInstructions ? '−' : '+'}</span>
-            </button>
-            {showInstructions && (
-              <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-black/65 sm:text-sm">
-                <li>Complete your ACE-SPED application and await admission confirmation.</li>
-                <li>
-                  After acceptance, you will receive your registration number and temporary password
-                  by email.
-                </li>
-                <li>Use your registration/matriculation number as your username to sign in.</li>
-                <li>
-                  Change your temporary password after first login from the student portal settings.
-                </li>
-                <li>
-                  Need help? Contact the ACE-SPED ICT unit or return to the{' '}
-                  <Link href="/" className="font-medium text-[rgb(3,158,29)] hover:underline">
-                    homepage
-                  </Link>
-                  .
-                </li>
-              </ul>
-            )}
+              <label className="block">
+                <span className="text-sm font-medium text-[#142034]">Username</span>
+                <input
+                  type="text"
+                  value={matricNumber}
+                  onChange={(e) => setMatricNumber(e.target.value.toLowerCase())}
+                  placeholder="Enter username"
+                  required
+                  autoComplete="username"
+                  className="mt-1.5 w-full border border-black/15 bg-white px-3.5 py-2.5 lowercase text-[#142034] outline-none transition focus:border-[rgb(3,158,29)] max-xl:min-h-12 max-xl:rounded-xl max-xl:text-base xl:rounded-none"
+                />
+              </label>
+
+              <label className="block">
+                <span className="text-sm font-medium text-[#142034]">Password</span>
+                <div className="relative mt-1.5">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter password"
+                    required
+                    autoComplete="current-password"
+                    className="w-full border border-black/15 bg-white px-3.5 py-2.5 pr-16 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)] max-xl:min-h-12 max-xl:rounded-xl max-xl:text-base xl:rounded-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-black/55 hover:text-[rgb(3,158,29)] max-xl:min-h-11 max-xl:min-w-11 max-xl:rounded-lg"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
+              </label>
+
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <label className="inline-flex items-center gap-2 text-black/70">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-4 w-4 accent-[rgb(3,158,29)]"
+                  />
+                  Remember me
+                </label>
+                <Link
+                  href="/students/forgot-password"
+                  className="shrink-0 font-medium text-[rgb(3,158,29)] hover:underline"
+                >
+                  Forgot Password?
+                </Link>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 bg-[rgb(3,158,29)] py-2.5 text-sm font-semibold text-white transition hover:bg-[rgb(2,140,25)] disabled:opacity-70 max-xl:min-h-12 max-xl:rounded-xl"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  'Sign in'
+                )}
+              </button>
+            </form>
+
+            <div className="mt-4 border-t border-black/[.08] pt-3">
+              <button
+                type="button"
+                onClick={() => setShowInstructions((prev) => !prev)}
+                className="flex w-full items-center justify-between text-left text-sm font-medium text-[#142034] max-xl:min-h-11"
+              >
+                <span>Registration instructions</span>
+                <span className="text-black/40">{showInstructions ? '−' : '+'}</span>
+              </button>
+              {showInstructions && (
+                <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-black/65 sm:text-sm">
+                  <li>Complete your ACE-SPED application and await admission confirmation.</li>
+                  <li>
+                    After acceptance, you will receive your registration number and temporary password
+                    by email.
+                  </li>
+                  <li>Use your registration/matriculation number as your username to sign in.</li>
+                  <li>
+                    Change your temporary password after first login from the student portal settings.
+                  </li>
+                  <li>
+                    Need help? Contact the ACE-SPED ICT unit or return to the{' '}
+                    <Link href="/" className="font-medium text-[rgb(3,158,29)] hover:underline">
+                      homepage
+                    </Link>
+                    .
+                  </li>
+                </ul>
+              )}
+            </div>
+
+            <p className="mt-4 text-center text-xs text-black/45">
+              <Link href="/" className="hover:text-[rgb(3,158,29)]">
+                Back to home
+              </Link>
+              <span className="mx-2">·</span>
+              <Link href="/login" className="hover:text-[rgb(3,158,29)]">
+                Staff login
+              </Link>
+            </p>
           </div>
-
-          <p className="mt-4 text-center text-xs text-black/45">
-            <Link href="/" className="hover:text-[rgb(3,158,29)]">
-              Back to home
-            </Link>
-            <span className="mx-2">·</span>
-            <Link href="/login" className="hover:text-[rgb(3,158,29)]">
-              Staff login
-            </Link>
-          </p>
         </div>
       </main>
 

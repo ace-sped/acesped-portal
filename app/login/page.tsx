@@ -227,28 +227,59 @@ export default function LoginPage() {
         </aside>
 
         {/* Right form panel */}
-        <main className="relative flex min-h-[100svh] flex-1 items-center justify-center overflow-y-auto px-4 py-8 sm:px-8 lg:h-screen lg:overflow-hidden lg:py-0">
+        <main className="relative flex min-h-[100svh] flex-1 items-center justify-center overflow-y-auto px-4 py-6 sm:px-8 lg:h-screen lg:overflow-hidden lg:py-0">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(3,158,29,0.07),transparent_45%)]"
           />
+          {/* Mobile atmosphere only */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-[rgb(3,158,29)]/12 via-[rgb(3,158,29)]/4 to-transparent lg:hidden"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -top-16 right-[-20%] h-48 w-48 rounded-full bg-[rgb(3,158,29)]/10 blur-3xl lg:hidden"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-32 left-[-15%] h-40 w-40 rounded-full bg-emerald-200/30 blur-3xl lg:hidden"
+          />
 
           <div className="relative z-10 w-full max-w-[420px]">
-            <div className="mb-6 flex justify-center lg:hidden">
-              <Link href="/" className="inline-flex flex-col items-center gap-2">
-                <span className="relative h-14 w-14 overflow-hidden rounded-full shadow-md ring-4 ring-[rgb(3,158,29)]/15">
-                  <Image
-                    src="/images/ace-logo.png"
-                    alt="ACE-SPED"
-                    fill
-                    sizes="56px"
-                    className="object-contain bg-white"
-                  />
-                </span>
-                <span className="text-xs font-semibold uppercase tracking-[0.18em] text-[rgb(3,158,29)]">
-                  Staff Portal
-                </span>
-              </Link>
+            {/* Mobile brand header */}
+            <div className="mb-5 lg:hidden">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#012a08] via-[rgb(3,158,29)] to-[#013d0c] px-5 pb-6 pt-5 text-white shadow-lg shadow-[rgb(3,158,29)]/25">
+                <div
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.45) 1px, transparent 1px)',
+                    backgroundSize: '28px 28px',
+                  }}
+                />
+                <div className="relative z-10 flex flex-col items-center text-center">
+                  <Link href="/" className="inline-flex flex-col items-center gap-2.5">
+                    <span className="relative h-16 w-16 overflow-hidden rounded-full bg-white shadow-md ring-4 ring-white/30">
+                      <Image
+                        src="/images/ace-logo.png"
+                        alt="ACE-SPED"
+                        fill
+                        sizes="64px"
+                        className="object-contain"
+                      />
+                    </span>
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80">
+                      Staff Portal
+                    </span>
+                  </Link>
+                  <h1 className="mt-3 text-2xl font-bold tracking-tight">Welcome back</h1>
+                  <p className="mt-1.5 max-w-[18rem] text-sm leading-relaxed text-white/75">
+                    Sign in to access administration tools and institutional services.
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="mb-7 hidden lg:block">
@@ -261,98 +292,93 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <div className="mb-5 text-center lg:hidden">
-              <h1 className="text-xl font-bold text-[#142034]">Staff Login</h1>
-              <p className="mt-1 text-sm text-black/55">
-                Africa Centre of Excellence for Sustainable Power and Energy Development
-              </p>
-            </div>
-
-            <form id="staff-login-form" onSubmit={handleSubmit} className="space-y-4">
-              {error && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5">
-                  <p className="text-sm text-red-700">{error}</p>
-                </div>
-              )}
-
-              <label className="block">
-                <span className="text-sm font-medium text-[#142034]">Staff email or ID</span>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="staff@acesped.edu.ng"
-                  required
-                  autoComplete="username"
-                  className="mt-1.5 w-full border border-black/12 bg-white px-3.5 py-2.5 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)] focus:ring-2 focus:ring-[rgb(3,158,29)]/15"
-                />
-              </label>
-
-              <label className="block">
-                <span className="text-sm font-medium text-[#142034]">Password</span>
-                <div className="relative mt-1.5">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    required
-                    autoComplete="current-password"
-                    className="w-full border border-black/12 bg-white px-3.5 py-2.5 pr-16 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)] focus:ring-2 focus:ring-[rgb(3,158,29)]/15"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-black/50 transition-colors hover:text-[rgb(3,158,29)]"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? 'Hide' : 'Show'}
-                  </button>
-                </div>
-              </label>
-
-              <div className="flex items-center justify-between text-sm">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-black/65">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="accent-[rgb(3,158,29)]"
-                  />
-                  Remember me
-                </label>
-                <a
-                  href="#"
-                  onClick={(e) => e.preventDefault()}
-                  className="font-medium text-[rgb(3,158,29)] underline-offset-4 hover:underline"
-                >
-                  Forgot password?
-                </a>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="flex h-11 w-full items-center justify-center gap-2 bg-[rgb(3,158,29)] text-sm font-semibold text-white shadow-md shadow-[rgb(3,158,29)]/20 transition hover:bg-[rgb(2,140,25)] disabled:cursor-not-allowed disabled:opacity-70"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Signing in...
-                  </>
-                ) : (
-                  'Sign in to dashboard'
+            <div className="max-lg:rounded-2xl max-lg:border max-lg:border-black/[0.06] max-lg:bg-white max-lg:px-5 max-lg:py-6 max-lg:shadow-[0_12px_40px_-12px_rgba(20,32,52,0.18)]">
+              <form id="staff-login-form" onSubmit={handleSubmit} className="space-y-4">
+                {error && (
+                  <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5">
+                    <p className="text-sm text-red-700">{error}</p>
+                  </div>
                 )}
-              </button>
-            </form>
 
-            <div className="mt-6 flex items-center justify-between gap-3 text-xs text-black/45">
-              <Link href="/" className="transition-colors hover:text-[rgb(3,158,29)]">
-                Back to home
-              </Link>
-              <Link href="/students/login" className="transition-colors hover:text-[rgb(3,158,29)]">
-                Student login
-              </Link>
+                <label className="block">
+                  <span className="text-sm font-medium text-[#142034]">Staff email or ID</span>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="staff@acesped.edu.ng"
+                    required
+                    autoComplete="username"
+                    className="mt-1.5 w-full border border-black/12 bg-white px-3.5 py-2.5 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)] focus:ring-2 focus:ring-[rgb(3,158,29)]/15 max-lg:min-h-12 max-lg:rounded-xl max-lg:text-base lg:rounded-none"
+                  />
+                </label>
+
+                <label className="block">
+                  <span className="text-sm font-medium text-[#142034]">Password</span>
+                  <div className="relative mt-1.5">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      required
+                      autoComplete="current-password"
+                      className="w-full border border-black/12 bg-white px-3.5 py-2.5 pr-16 text-[#142034] outline-none transition focus:border-[rgb(3,158,29)] focus:ring-2 focus:ring-[rgb(3,158,29)]/15 max-lg:min-h-12 max-lg:rounded-xl max-lg:text-base lg:rounded-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-xs font-medium text-black/50 transition-colors hover:text-[rgb(3,158,29)] max-lg:min-h-11 max-lg:min-w-11 max-lg:rounded-lg"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                </label>
+
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-black/65">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="h-4 w-4 accent-[rgb(3,158,29)]"
+                    />
+                    Remember me
+                  </label>
+                  <a
+                    href="#"
+                    onClick={(e) => e.preventDefault()}
+                    className="shrink-0 font-medium text-[rgb(3,158,29)] underline-offset-4 hover:underline"
+                  >
+                    Forgot password?
+                  </a>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex h-11 w-full items-center justify-center gap-2 bg-[rgb(3,158,29)] text-sm font-semibold text-white shadow-md shadow-[rgb(3,158,29)]/20 transition hover:bg-[rgb(2,140,25)] disabled:cursor-not-allowed disabled:opacity-70 max-lg:h-12 max-lg:rounded-xl"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Signing in...
+                    </>
+                  ) : (
+                    'Sign in to dashboard'
+                  )}
+                </button>
+              </form>
+
+              <div className="mt-6 flex items-center justify-between gap-3 text-xs text-black/45 max-lg:pt-1">
+                <Link href="/" className="transition-colors hover:text-[rgb(3,158,29)]">
+                  Back to home
+                </Link>
+                <Link href="/students/login" className="transition-colors hover:text-[rgb(3,158,29)]">
+                  Student login
+                </Link>
+              </div>
             </div>
           </div>
         </main>
