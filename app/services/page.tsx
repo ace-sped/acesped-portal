@@ -2,15 +2,31 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { 
-  GraduationCap, Microscope, Lightbulb, Briefcase, ArrowRight, ArrowLeft,
-  Users, Award, BookOpen
+  GraduationCap, Microscope, Lightbulb, Briefcase, ArrowRight,
+  Users, Award, BookOpen, Globe
 } from 'lucide-react';
 import PageLoader from '@/app/components/shared/PageLoader';
 import Navbar from '../components/navbar/page';
 import Footer from '../components/footer/page';
 import LoadErrorModal from '../components/LoadErrorModal';
 import { getFriendlyErrorMessage } from '@/lib/friendly-error';
+import labImage from '@/public/images/lab.jpg';
+
+const STAT_ICON_BY_KEY: Record<string, typeof GraduationCap> = {
+  'students-enrolled': GraduationCap,
+  'resource-persons': Users,
+  'research-projects': Microscope,
+  'global-partners': Globe,
+};
+
+const FALLBACK_ACHIEVEMENTS = [
+  { key: 'students-enrolled', metric: '401+', label: 'Students Enrolled', icon: GraduationCap },
+  { key: 'resource-persons', metric: '105+', label: 'Resource Persons', icon: Users },
+  { key: 'research-projects', metric: '200+', label: 'Research Projects', icon: Microscope },
+  { key: 'global-partners', metric: '20+', label: 'Global Partners', icon: Globe },
+];
 
 // Icon mapping function
 const getIconComponent = (iconName: string | null) => {
@@ -29,9 +45,30 @@ export default function ServicesPage() {
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [headlineStats, setHeadlineStats] = useState<
+    { key: string; metric: string; label: string }[]
+  >([]);
 
   useEffect(() => {
     fetchServices();
+    const fetchHeadlineStats = async () => {
+      try {
+        const response = await fetch('/api/headline-stats');
+        const data = await response.json();
+        if (data.success && Array.isArray(data.stats)) {
+          setHeadlineStats(
+            data.stats.map((stat: { key: string; label: string; value: string }) => ({
+              key: stat.key,
+              metric: stat.value,
+              label: stat.label,
+            }))
+          );
+        }
+      } catch (err) {
+        console.error('Error fetching headline stats:', err);
+      }
+    };
+    void fetchHeadlineStats();
   }, []);
 
   const fetchServices = async () => {
@@ -67,66 +104,81 @@ export default function ServicesPage() {
     }
   };
 
-  const totalServices = services.length;
+  const achievements =
+    headlineStats.length > 0
+      ? headlineStats.map((stat) => ({
+          key: stat.key,
+          metric: stat.metric,
+          label: stat.label,
+          icon: STAT_ICON_BY_KEY[stat.key] || Award,
+        }))
+      : FALLBACK_ACHIEVEMENTS;
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[50vh] flex flex-col justify-center items-center py-16">
-        <div className="page-shell w-full">
-          <div className="text-center max-w-4xl mx-auto">
-            <button
-              type="button"
-              onClick={() => router.push('/')}
-              className="inline-flex items-center text-white/80 hover:text-white mb-6 sm:mb-8 transition-colors text-sm sm:text-base"
-            >
-              <ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5 mr-2" />
-              Back to Home
-            </button>
-            <h1 className="text-3xl sm:text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 break-words">
+      {/* Hero */}
+      <section className="relative isolate min-h-[42vh] overflow-hidden text-white sm:min-h-[48vh]">
+        <Image
+          src={labImage}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#012a08]/92 via-[rgb(3,158,29)]/78 to-[#013d0c]/90" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.1]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)',
+            backgroundSize: '40px 40px',
+          }}
+        />
+        <div className="page-shell relative z-10 flex min-h-[42vh] flex-col justify-center py-14 sm:min-h-[48vh] sm:py-16">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
+              ACE-SPED Services
+            </p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
               Our Services
             </h1>
-            <p className="text-base sm:text-lg lg:text-xl text-green-100 mb-6 sm:mb-8 break-words px-2">
-              Discover world-class services designed to prepare you for success in sustainable power and energy development
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+              Discover world-class services designed to prepare you for success in sustainable power
+              and energy development.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-0 -mt-6 sm:-mt-8 relative z-10">
-        <div className="page-shell">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 shadow-lg border border-gray-200 dark:border-gray-700 text-center">
-              <div className="bg-green-100 dark:bg-green-900 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center mx-auto mb-2">
-                <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-green-600 dark:text-green-400" />
-              </div>
-              <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-0.5">{totalServices}</p>
-              <p className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400 break-words leading-tight">Total Services</p>
-            </div>
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 shadow-lg border border-gray-200 dark:border-gray-700 text-center">
-              <div className="bg-blue-100 dark:bg-blue-900 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center mx-auto mb-2">
-                <Users className="h-4 w-4 sm:h-5 sm:w-5 text-blue-600 dark:text-blue-400" />
-              </div>
-              <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-0.5">1000+</p>
-              <p className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400 break-words leading-tight">Active Students</p>
-            </div>
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 shadow-lg border border-gray-200 dark:border-gray-700 text-center">
-              <div className="bg-purple-100 dark:bg-purple-900 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center mx-auto mb-2">
-                <Award className="h-4 w-4 sm:h-5 sm:w-5 text-purple-600 dark:text-purple-400" />
-              </div>
-              <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-0.5">95%</p>
-              <p className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400 break-words leading-tight">Success Rate</p>
-            </div>
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-3 sm:p-4 shadow-lg border border-gray-200 dark:border-gray-700 text-center">
-              <div className="bg-orange-100 dark:bg-orange-900 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center mx-auto mb-2">
-                <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5 text-orange-600 dark:text-orange-400" />
-              </div>
-              <p className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white mb-0.5">{totalServices}</p>
-              <p className="text-[10px] sm:text-xs text-gray-600 dark:text-gray-400 break-words leading-tight">Services Available</p>
-            </div>
+      {/* Stats — single compact row */}
+      <section className="border-b border-black/[0.06] bg-white">
+        <div className="page-shell py-5 sm:py-6">
+          <div className="grid grid-cols-4 gap-2 sm:gap-4">
+            {achievements.map((achievement) => {
+              const Icon = achievement.icon;
+              return (
+                <div
+                  key={achievement.key}
+                  className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:gap-3 sm:text-left"
+                >
+                  <span className="mb-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[rgb(3,158,29)]/10 text-[rgb(3,158,29)] sm:mb-0 sm:h-9 sm:w-9">
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-base font-bold tracking-tight text-[#142034] sm:text-xl md:text-2xl">
+                      {achievement.metric}
+                    </div>
+                    <div className="mt-0.5 line-clamp-2 text-[10px] leading-tight text-black/50 sm:text-xs">
+                      {achievement.label}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
