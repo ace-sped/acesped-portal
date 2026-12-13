@@ -6,6 +6,7 @@ import {
   ArrowLeft, Check, GraduationCap, Clock, FileText, 
   Microscope, Briefcase, Loader2, ChevronRight
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import Navbar from '@/app/components/navbar/page';
 import Footer from '@/app/components/footer/page';
 import LoadErrorModal from '@/app/components/LoadErrorModal';
@@ -92,7 +93,7 @@ export default function ServiceDetailPage({ params }: { params: Promise<{ slug: 
         {/* Hero Section Skeleton */}
         <section className="relative box-border flex h-[100vh] min-h-[100vh] items-center justify-center bg-gradient-to-br from-green-900 to-emerald-900 py-12 text-white sm:py-16">
           <div className="page-shell flex w-full flex-col items-center justify-center text-center">
-            <Loader2 className="h-12 w-12 text-white animate-spin mb-4" />
+            <PageLoader />
             <p className="text-white/90 text-lg mb-2">Loading service...</p>
             <p className="text-white/70 text-sm">Please wait while we fetch the service details</p>
           </div>

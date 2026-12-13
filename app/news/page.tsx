@@ -1,18 +1,33 @@
 'use client'
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Navbar from '@/app/components/navbar/page';
 import Footer from '@/app/components/footer/page';
 import LoadErrorModal from '@/app/components/LoadErrorModal';
 import { getFriendlyErrorMessage } from '@/lib/friendly-error';
-import { 
-  Calendar, ArrowRight, Search, Filter, 
-  Clock, User, Tag, ChevronRight, Loader2
+import {
+  ArrowRight,
+  Clock,
+  Home,
+  Newspaper,
+  Search,
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 const defaultNewsImages = ['/images/news/1.jpg', '/images/news/2.jpg', '/images/news/3.jpg'];
+const PAGE_SIZE = 12;
+
+const typeFilters = [
+  'All',
+  'Research',
+  'Achievement',
+  'Event',
+  'Announcement',
+  'Collaboration',
+] as const;
 
 interface NewsItem {
   id: string;
@@ -25,64 +40,65 @@ interface NewsItem {
   content: string;
   tags: string[];
   slug: string;
+  isFeatured?: boolean;
 }
 
-const categories = ['All', 'Research', 'Achievement', 'Event', 'Announcement', 'Collaboration'];
+const formatCategory = (category: string): string =>
+  category.charAt(0) + category.slice(1).toLowerCase();
 
-// Helper function to format category from enum to display format
-const formatCategory = (category: string): string => {
-  return category.charAt(0) + category.slice(1).toLowerCase();
-};
-
-// Helper function to format date
 const formatDate = (date: Date | null | undefined): string => {
   if (!date) return '';
-  const d = new Date(date);
-  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  return new Date(date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
 };
 
-// Helper function to get image
 const getImage = (imagePath: string | null | undefined, index: number = 0) => {
   const fallback = defaultNewsImages[index % defaultNewsImages.length];
-
-  if (!imagePath) {
-    return fallback;
-  }
-
-  if (typeof imagePath === 'object') {
-    return imagePath;
-  }
-
+  if (!imagePath) return fallback;
+  if (typeof imagePath === 'object') return imagePath;
   if (typeof imagePath === 'string') {
-    if (imagePath.startsWith('data:image/')) {
+    if (
+      imagePath.startsWith('data:image/') ||
+      imagePath.startsWith('/') ||
+      imagePath.startsWith('http://') ||
+      imagePath.startsWith('https://')
+    ) {
       return imagePath;
     }
-    if (imagePath.startsWith('/') || imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-      return imagePath;
-    }
-    return imagePath.trim();
+    return imagePath.trim() || fallback;
   }
-
   return fallback;
 };
 
-// Helper function to check if image needs unoptimized prop
 const isUnoptimizedImage = (imageSrc: string | any): boolean => {
-  if (typeof imageSrc === 'object') return false; // Imported images
+  if (typeof imageSrc === 'object') return false;
   if (typeof imageSrc === 'string') {
-    // Base64 images or external URLs need unoptimized
-    return imageSrc.startsWith('data:') || 
-           imageSrc.startsWith('http://') || 
-           imageSrc.startsWith('https://');
+    return (
+      imageSrc.startsWith('data:') ||
+      imageSrc.startsWith('http://') ||
+      imageSrc.startsWith('https://')
+    );
   }
   return false;
 };
 
+const estimateReadMinutes = (content: string, excerpt: string): number => {
+  const text = `${excerpt || ''} ${content || ''}`.trim();
+  const words = text.split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
+};
+
 export default function NewsPage() {
   const router = useRouter();
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'featured'>('all');
+  const [selectedType, setSelectedType] = useState<string>('All');
+  const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [categorySelect, setCategorySelect] = useState('All');
+  const [page, setPage] = useState(1);
   const [newsData, setNewsData] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorModal, setErrorModal] = useState<{ title: string; message: string } | null>(null);
@@ -102,7 +118,7 @@ export default function NewsPage() {
       } catch {
         data = {};
       }
-      
+
       if (!response.ok || !data.success) {
         setNewsData([]);
         setErrorModal({
@@ -114,25 +130,27 @@ export default function NewsPage() {
         });
         return;
       }
-      
+
       if (data.news) {
-        // Transform database data to component format
-        const news = Array.isArray(data.news) ? data.news.map((item: any, index: number) => ({
-          id: item.id,
-          slug: item.slug,
-          category: formatCategory(item.category),
-          title: item.title,
-          excerpt: item.excerpt,
-          date: formatDate(item.publishedAt || item.createdAt),
-          author: item.author,
-          image: getImage(item.image, index),
-          content: item.content,
-          tags: Array.isArray(item.tags) 
-            ? item.tags 
-            : typeof item.tags === 'string' 
-              ? JSON.parse(item.tags) 
-              : [],
-        })) : [];
+        const news = Array.isArray(data.news)
+          ? data.news.map((item: any, index: number) => ({
+              id: item.id,
+              slug: item.slug,
+              category: formatCategory(item.category),
+              title: item.title,
+              excerpt: item.excerpt,
+              date: formatDate(item.publishedAt || item.createdAt),
+              author: item.author,
+              image: getImage(item.image, index),
+              content: item.content,
+              isFeatured: Boolean(item.isFeatured),
+              tags: Array.isArray(item.tags)
+                ? item.tags
+                : typeof item.tags === 'string'
+                  ? JSON.parse(item.tags)
+                  : [],
+            }))
+          : [];
         setNewsData(news);
       } else {
         setNewsData([]);
@@ -152,100 +170,47 @@ export default function NewsPage() {
     }
   };
 
-  const filteredNews = newsData.filter((item) => {
-    const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
-    const matchesSearch = 
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.excerpt.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-    return matchesCategory && matchesSearch;
-  });
+  const typeCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: newsData.length };
+    for (const type of typeFilters) {
+      if (type === 'All') continue;
+      counts[type] = newsData.filter((item) => item.category === type).length;
+    }
+    return counts;
+  }, [newsData]);
 
-  if (selectedNews) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-        <Navbar />
-        
-        {/* News Detail */}
-        <div className="page-shell py-12">
-          <button
-            onClick={() => setSelectedNews(null)}
-            className="flex items-center text-gray-600 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400 mb-8 transition-colors"
-          >
-            <ArrowRight className="h-5 w-5 mr-2 rotate-180" />
-            Back to News
-          </button>
+  const filteredNews = useMemo(() => {
+    return newsData.filter((item) => {
+      const matchesSource =
+        sourceFilter === 'all' ? true : Boolean(item.isFeatured);
+      const activeType = selectedType !== 'All' ? selectedType : categorySelect;
+      const matchesType = activeType === 'All' || item.category === activeType;
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.excerpt.toLowerCase().includes(q) ||
+        item.tags.some((tag) => tag.toLowerCase().includes(q)) ||
+        item.author.toLowerCase().includes(q);
+      return matchesSource && matchesType && matchesSearch;
+    });
+  }, [newsData, sourceFilter, selectedType, categorySelect, searchQuery]);
 
-          <article className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden">
-            <div className="relative aspect-video">
-              <Image 
-                src={selectedNews.image} 
-                alt={selectedNews.title}
-                fill
-                className="object-cover"
-                unoptimized={isUnoptimizedImage(selectedNews.image)}
-              />
-            </div>
-            
-            <div className="p-8">
-              <div className="flex items-center flex-wrap gap-4 mb-6">
-                <span className="px-4 py-2 bg-green-100 dark:bg-green-900 text-green-600 dark:text-green-300 rounded-full text-sm font-medium">
-                  {selectedNews.category}
-                </span>
-                <div className="flex items-center text-gray-500 dark:text-gray-400 text-sm">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  {selectedNews.date}
-                </div>
-                <div className="flex items-center text-gray-500 dark:text-gray-400 text-sm">
-                  <User className="h-4 w-4 mr-2" />
-                  {selectedNews.author}
-                </div>
-              </div>
+  const totalPages = Math.max(1, Math.ceil(filteredNews.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filteredNews.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  );
 
-              <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-6">
-                {selectedNews.title}
-              </h1>
-
-              <div className="prose prose-lg dark:prose-invert max-w-none mb-8">
-                <p className="text-xl text-gray-600 dark:text-gray-300 leading-relaxed mb-6">
-                  {selectedNews.excerpt}
-                </p>
-                <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                  {selectedNews.content}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2 mb-8">
-                {selectedNews.tags.map((tag, index) => (
-                  <span
-                    key={index}
-                    className="px-3 py-1 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-full text-sm"
-                  >
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-
-              <div className="pt-6 border-t border-gray-200 dark:border-gray-700">
-                <button
-                  onClick={() => setSelectedNews(null)}
-                  className="px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors flex items-center"
-                >
-                  <ArrowRight className="h-5 w-5 mr-2 rotate-180" />
-                  Back to All News
-                </button>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <Footer />
-      </div>
-    );
-  }
+  const submitSearch = (event?: React.FormEvent) => {
+    event?.preventDefault();
+    setSearchQuery(searchInput.trim());
+    setPage(1);
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-white dark:bg-slate-950">
       <LoadErrorModal
         open={Boolean(errorModal)}
         title={errorModal?.title || 'Unable to Load News'}
@@ -262,127 +227,299 @@ export default function NewsPage() {
 
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="bg-linear-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4">
-        <div className="page-shell w-full">
-          <div className="text-center max-w-3xl mx-auto">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
-              News & Events
-            </h1>
-            <p className="text-xl text-green-100 max-w-2xl mx-auto">
-              Stay updated with the latest happenings, achievements, and upcoming events at ACE-SPED
-            </p>
-          </div>
-        </div>
-      </section>
+      <main className="page-shell py-8 sm:py-10">
+        {/* Header */}
+        <div className="mb-8 border-b border-slate-200 pb-8 dark:border-slate-800">
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-4 flex items-center gap-1.5 text-xs text-slate-500"
+          >
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 transition hover:text-emerald-600"
+            >
+              <Home className="h-3.5 w-3.5" />
+              Home
+            </Link>
+            <span className="text-slate-300">/</span>
+            <span className="font-medium text-slate-700 dark:text-slate-300">
+              News &amp; Events
+            </span>
+          </nav>
 
-      {/* Filters and Search */}
-      <section className="py-8 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-        <div className="page-shell">
-          <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-            {/* Search */}
-            <div className="relative flex-1 max-w-md w-full">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+          <div className="mb-1 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+            <Newspaper className="h-3.5 w-3.5" />
+            News &amp; Updates
+          </div>
+          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white sm:text-4xl">
+            News &amp; Events
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Updates on research milestones, centre activities, and community engagement.
+          </p>
+        </div>
+
+        {/* Search / filters bar */}
+        <div className="mb-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 md:flex-row">
+          <form
+            onSubmit={submitSearch}
+            className="flex w-full max-w-md flex-1 items-center gap-2 md:w-auto"
+          >
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search news..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-gray-900 dark:text-white"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search news by keyword..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
+            <button
+              type="submit"
+              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
+            >
+              <Search className="h-3.5 w-3.5" />
+              Search
+            </button>
+          </form>
 
-            {/* Category Filter */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <Filter className="h-5 w-5 text-gray-500 dark:text-gray-400" />
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  onClick={() => setSelectedCategory(category)}
-                  className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-                    selectedCategory === category
-                      ? 'bg-green-600 text-white'
-                      : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
+          <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
+            <select
+              value={categorySelect}
+              onChange={(e) => {
+                setCategorySelect(e.target.value);
+                setSelectedType('All');
+                setPage(1);
+              }}
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <option value="All">All Categories</option>
+              {typeFilters
+                .filter((t) => t !== 'All')
+                .map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+            </select>
           </div>
         </div>
-      </section>
 
-      {/* News Grid */}
-      <section className="py-16">
-        <div className="page-shell">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="h-12 w-12 text-green-600 animate-spin mb-4" />
-              <p className="text-xl text-gray-500 dark:text-gray-400">
-                Loading news...
-              </p>
-            </div>
-          ) : filteredNews.length === 0 ? (
-            <div className="text-center py-20">
-              <p className="text-xl text-gray-500 dark:text-gray-400 mb-2">
-                {newsData.length === 0 
-                  ? 'No news found in the database. Please add news articles to see them here.'
-                  : 'No news found matching your criteria.'}
-              </p>
-              {newsData.length === 0 && (
-                <p className="text-sm text-gray-400 dark:text-gray-500">
-                  Make sure news articles are marked as published (isPublished: true) in the database.
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {filteredNews.map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => item.slug && router.push(`/news/${item.slug}`)}
-                  className="group bg-white dark:bg-gray-800 rounded-2xl overflow-hidden hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 cursor-pointer"
-                >
-                  <div className="relative aspect-video bg-linear-to-br from-green-500 to-emerald-600">
-                    <Image 
-                      src={item.image} 
-                      alt={item.title}
-                      fill
-                      className="object-cover group-hover:scale-110 transition-transform duration-300"
-                      unoptimized={isUnoptimizedImage(item.image)}
-                    />
-                  </div>
-                  <div className="p-6">
-                    <div className="flex items-center mb-3">
-                      <span className="px-3 py-1 bg-green-100 dark:bg-green-900 text-green-600 dark:text-green-300 rounded-full text-sm font-medium">
-                        {item.category}
-                      </span>
-                      <span className="ml-auto text-sm text-gray-500 dark:text-gray-400 flex items-center">
-                        <Calendar className="h-4 w-4 mr-1" />
-                        {item.date}
-                      </span>
-                    </div>
-                    <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-3 group-hover:text-green-600 dark:group-hover:text-green-400 transition-colors line-clamp-2">
-                      {item.title}
-                    </h3>
-                    <p className="text-gray-600 dark:text-gray-400 mb-4 line-clamp-3">
-                      {item.excerpt}
-                    </p>
-                    <div className="flex items-center text-green-600 dark:text-green-400 font-semibold group-hover:gap-2 transition-all">
-                      Read More
-                      <ChevronRight className="ml-1 h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+        {/* Source pills */}
+        <div className="mb-4 flex w-fit flex-wrap items-center gap-2 rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-800/60">
+          <button
+            type="button"
+            onClick={() => {
+              setSourceFilter('all');
+              setPage(1);
+            }}
+            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+              sourceFilter === 'all'
+                ? 'bg-emerald-600 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            All News
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSourceFilter('featured');
+              setPage(1);
+            }}
+            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              sourceFilter === 'featured'
+                ? 'bg-emerald-600 text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+            }`}
+          >
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            Featured
+          </button>
         </div>
-      </section>
+
+        {/* Type pills */}
+        <div className="mb-8 flex flex-wrap items-center gap-2">
+          {typeFilters.map((type) => {
+            const count = typeCounts[type] ?? 0;
+            const isActive = selectedType === type;
+            const label =
+              type === 'All' ? `All Types (${typeCounts.All ?? 0})` : type;
+            return (
+              <button
+                key={type}
+                type="button"
+                onClick={() => {
+                  setSelectedType(type);
+                  setCategorySelect('All');
+                  setPage(1);
+                }}
+                className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                  isActive
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                }`}
+              >
+                {label}
+                {type !== 'All' && count > 0 ? (
+                  <span className="ml-1 opacity-70">({count})</span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Grid */}
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <PageLoader />
+            <p className="text-sm text-slate-500">Loading news...</p>
+          </div>
+        ) : pageItems.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-200 py-16 text-center dark:border-slate-800">
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+              {newsData.length === 0
+                ? 'No news found yet. Published articles will appear here.'
+                : 'No news found matching your criteria.'}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {pageItems.map((item) => {
+                const minutes = estimateReadMinutes(item.content, item.excerpt);
+                return (
+                  <article
+                    key={item.id}
+                    className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition-all duration-300 hover:border-emerald-500/40 hover:shadow-2xl hover:shadow-emerald-500/10 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40"
+                  >
+                    <div>
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <Image
+                          src={item.image}
+                          alt={item.title}
+                          fill
+                          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                          unoptimized={isUnoptimizedImage(item.image)}
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                        />
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-black/30" />
+                        <div className="absolute top-3 right-3 left-3 z-10 flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {item.category ? (
+                              <span className="inline-flex items-center rounded-lg border border-white/10 bg-slate-900/80 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white shadow-sm backdrop-blur-md">
+                                {item.category}
+                              </span>
+                            ) : null}
+                          </div>
+                          <span className="inline-flex items-center rounded-lg bg-slate-900/70 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-slate-200 uppercase backdrop-blur-md">
+                            news
+                          </span>
+                        </div>
+                        <div className="absolute right-3 bottom-2.5 left-3 z-10 flex items-center justify-between text-[11px] font-medium text-white/90">
+                          <span className="ml-auto flex items-center gap-1 rounded-md bg-black/40 px-2 py-0.5 text-[10px] text-slate-300 backdrop-blur-sm">
+                            <Clock className="h-3 w-3 text-emerald-400" />
+                            {minutes} min read
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 p-5">
+                        <h3 className="line-clamp-2 text-base leading-snug font-bold text-slate-900 transition-colors group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
+                          <Link href={`/news/${item.slug}`}>{item.title}</Link>
+                        </h3>
+                        <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                          {item.excerpt}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-auto flex items-center justify-between border-t border-slate-100 bg-slate-50/80 px-5 py-3.5 text-xs dark:border-slate-800/80 dark:bg-slate-950/60">
+                      <span className="max-w-[55%] truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        {item.author || item.date || 'ACE-SPED'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => item.slug && router.push(`/news/${item.slug}`)}
+                        className="group/link inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-emerald-600 transition hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+                      >
+                        Read Article
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/link:translate-x-1" />
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {totalPages > 1 ? (
+              <nav
+                aria-label="Pagination"
+                className="mt-10 flex items-center justify-center gap-1.5"
+              >
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${
+                    currentPage <= 1
+                      ? 'cursor-not-allowed bg-slate-100 text-slate-400 dark:bg-slate-800'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
+                  }`}
+                >
+                  « Previous
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((n) => {
+                    if (totalPages <= 7) return true;
+                    return (
+                      n === 1 ||
+                      n === totalPages ||
+                      Math.abs(n - currentPage) <= 1
+                    );
+                  })
+                  .map((n, idx, arr) => {
+                    const prev = arr[idx - 1];
+                    const showEllipsis = prev != null && n - prev > 1;
+                    return (
+                      <React.Fragment key={n}>
+                        {showEllipsis ? (
+                          <span className="px-1 text-xs text-slate-400">…</span>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setPage(n)}
+                          className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                            n === currentPage
+                              ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
+                              : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      </React.Fragment>
+                    );
+                  })}
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${
+                    currentPage >= totalPages
+                      ? 'cursor-not-allowed bg-slate-100 text-slate-400 dark:bg-slate-800'
+                      : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
+                  }`}
+                >
+                  Next »
+                </button>
+              </nav>
+            ) : null}
+          </>
+        )}
+      </main>
 
       <Footer />
     </div>
   );
 }
-

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 import { prisma } from '@/lib/prisma';
+import { ensureDefaultAppFeatures } from '@/lib/app-features';
+import { resolveDashboardRouteForRole } from '@/lib/dashboard-route';
 import { getOrderedNavFeaturesForRole } from '@/lib/role-nav';
 
 const JWT_SECRET = new TextEncoder().encode(
@@ -34,12 +36,13 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    await ensureDefaultAppFeatures();
     const nav = await getOrderedNavFeaturesForRole(roleKey);
     if (!nav) {
       return NextResponse.json({
         success: true,
         role: roleKey,
-        dashboardRoute: `/${roleKey.toLowerCase()}`,
+        dashboardRoute: resolveDashboardRouteForRole(roleKey),
         features: [],
         message: 'Role not found',
       });

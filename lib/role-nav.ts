@@ -1,10 +1,15 @@
 import { prisma } from '@/lib/prisma';
 import {
-  ROLE_DASHBOARD_ROUTES,
   buildModuleTree,
-  collectModuleIds,
   type ModuleInput,
 } from '@/lib/app-features';
+import { resolveDashboardRouteForRole } from '@/lib/dashboard-route';
+import {
+  MODULE_PATH_BY_NAME,
+  remapFeatureRoute,
+  resolveModuleDisplayRoute,
+} from '@/lib/remap-routes';
+import { normalizeRoleKey } from '@/lib/roles';
 
 export type NavFeatureModule = {
   id?: string;
@@ -22,65 +27,24 @@ export type NavFeature = {
   modules: NavFeatureModule[];
 };
 
-/** Path suffixes for feature modules that were seeded without explicit routes. */
-export const MODULE_PATH_BY_NAME: Record<string, string> = {
-  Users: '/users',
-  'Manage Team': '/team',
-  Lecturers: '/lecturers',
-  Applicants: '/applicants',
-  'IVET Applicants': '/skill-applicants',
-  'Admission Exercise': '/admission-exercise',
-  'App Features': '/app-features',
-  'App Roles': '/app-roles',
-  'All Students': '/all-students',
-  Students: '/students',
-  'Students Fees': '/students',
-  'Manage Fees': '/manage-fees',
-  'Acceptance Fee': '/manage-fees/acceptance-fee',
-  'Acceptance Fees': '/manage-fees/acceptance-fee',
-  'School Fees': '/manage-fees/school-fees',
-  'Other Fees': '/manage-fees/other-fees',
-  'Headline Stats': '/headline-stats',
-};
-
-export function remapFeatureRoute(route: string, dashboardRoute: string): string {
-  const base = dashboardRoute.replace(/\/$/, '') || '/admin';
-  const normalized = route.trim() || base;
-
-  if (normalized === '/admin') return base;
-  if (normalized.startsWith('/admin/')) {
-    return `${base}${normalized.slice('/admin'.length)}`;
-  }
-  if (normalized === base || normalized.startsWith(`${base}/`)) {
-    return normalized;
-  }
-
-  // Absolute portal routes that already match another area keep their path.
-  if (normalized.startsWith('/')) return normalized;
-  return `${base}/${normalized.replace(/^\/+/, '')}`;
-}
+export { MODULE_PATH_BY_NAME, remapFeatureRoute };
 
 function resolveModuleRoute(
   module: ModuleInput,
   dashboardRoute: string,
   parentRoute: string
 ): string {
-  if (module.route?.trim()) {
-    return remapFeatureRoute(module.route.trim(), dashboardRoute);
-  }
+  return resolveModuleDisplayRoute(module, dashboardRoute, parentRoute);
+}
 
-  const known = MODULE_PATH_BY_NAME[module.name.trim()];
-  if (known) {
-    return remapFeatureRoute(`/admin${known}`, dashboardRoute);
-  }
-
-  const slug = module.name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  if (!slug) return parentRoute;
-  return `${dashboardRoute.replace(/\/$/, '')}/${slug}`;
+function isModuleAllowed(
+  module: ModuleInput,
+  allowedModuleIds: Set<string>
+): boolean {
+  if (module.id && allowedModuleIds.has(module.id)) return true;
+  return (module.children || []).some((child) =>
+    isModuleAllowed(child, allowedModuleIds)
+  );
 }
 
 function mapModules(
@@ -90,19 +54,28 @@ function mapModules(
   allowedModuleIds?: Set<string> | null
 ): NavFeatureModule[] {
   return modules
-    .filter((module) => !allowedModuleIds || !module.id || allowedModuleIds.has(module.id))
+    .filter((module) => {
+      // When a role has nested selections, only checked modules appear.
+      // Keep a parent if it or any descendant is checked.
+      if (!allowedModuleIds) return true;
+      return isModuleAllowed(module, allowedModuleIds);
+    })
     .map((module) => {
       const route = resolveModuleRoute(module, dashboardRoute, parentRoute);
-      const children = module.children?.length
-        ? mapModules(module.children, dashboardRoute, route, allowedModuleIds)
-        : undefined;
+      const wasParent = Boolean(module.children?.length);
+      const children = wasParent
+        ? mapModules(module.children || [], dashboardRoute, route, allowedModuleIds)
+        : [];
+      // Drop empty parent folders after child filtering.
+      if (wasParent && children.length === 0) return null;
       return {
         id: module.id,
         name: module.name,
         route,
-        ...(children?.length ? { children } : {}),
-      };
-    });
+        ...(children.length ? { children } : {}),
+      } satisfies NavFeatureModule;
+    })
+    .filter((module): module is NavFeatureModule => module !== null);
 }
 
 export async function getOrderedNavFeaturesForRole(roleKey: string): Promise<{
@@ -110,30 +83,42 @@ export async function getOrderedNavFeaturesForRole(roleKey: string): Promise<{
   dashboardRoute: string;
   features: NavFeature[];
 } | null> {
-  const role = await prisma.role.findUnique({
-    where: { role: roleKey },
-    include: {
-      features: {
-        orderBy: { sortOrder: 'asc' },
-        include: {
-          feature: {
-            include: { modules: true },
-          },
+  const include = {
+    features: {
+      orderBy: { sortOrder: 'asc' as const },
+      include: {
+        feature: {
+          include: { modules: true },
         },
       },
-      featureModules: {
-        orderBy: { sortOrder: 'asc' },
-        select: { moduleId: true },
-      },
     },
+    featureModules: {
+      orderBy: { sortOrder: 'asc' as const },
+      select: { moduleId: true },
+    },
+  };
+
+  let role = await prisma.role.findUnique({
+    where: { role: roleKey },
+    include,
   });
+
+  // Match casing variants (DATA_SCIENTIST ≈ Data_Scientist).
+  if (!role) {
+    const normalized = normalizeRoleKey(roleKey);
+    const candidates = await prisma.role.findMany({ include });
+    role =
+      candidates.find((item) => normalizeRoleKey(item.role) === normalized) || null;
+  }
 
   if (!role) return null;
 
   const dashboardRoute =
-    role.dashboardRoute || ROLE_DASHBOARD_ROUTES[role.role] || `/${role.role.toLowerCase()}`;
+    (role.dashboardRoute && role.dashboardRoute.trim()) ||
+    resolveDashboardRouteForRole(role.role);
 
   const selectedModuleIds = new Set(role.featureModules.map((item) => item.moduleId));
+  const isSuperAdmin = role.role === 'SUPER_ADMIN';
 
   const features = role.features
     .map((link) => link.feature)
@@ -141,16 +126,9 @@ export async function getOrderedNavFeaturesForRole(roleKey: string): Promise<{
     .map((feature) => {
       const route = remapFeatureRoute(feature.route, dashboardRoute);
       const tree = buildModuleTree(feature.modules || []);
-      const featureModuleIds = collectModuleIds(tree);
-      const selectedForFeature = featureModuleIds.filter((id) => selectedModuleIds.has(id));
-      // Super Admin sees every nested menu under a selected feature.
-      // Other roles: if a feature has no saved nested selections, show all of its menus.
-      const allowed =
-        role.role === 'SUPER_ADMIN' ||
-        selectedModuleIds.size === 0 ||
-        selectedForFeature.length === 0
-          ? null
-          : selectedModuleIds;
+      // Super Admin sees every nested item under a checked feature.
+      // All other roles only see explicitly checked menu items.
+      const allowed = isSuperAdmin ? null : selectedModuleIds;
       return {
         id: feature.id,
         slug: feature.slug,
@@ -159,6 +137,12 @@ export async function getOrderedNavFeaturesForRole(roleKey: string): Promise<{
         type: feature.type === 'MENU' ? 'Menu' : 'Page',
         modules: mapModules(tree, dashboardRoute, route, allowed),
       } satisfies NavFeature;
+    })
+    .filter((feature) => {
+      const isMenu = feature.type === 'Menu' || feature.type === 'MENU';
+      // Checked MENU with no checked items should not appear as a bare parent link.
+      if (!isSuperAdmin && isMenu && feature.modules.length === 0) return false;
+      return true;
     });
 
   return {

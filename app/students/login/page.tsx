@@ -127,25 +127,25 @@ export default function StudentLoginPage() {
         onSecondary={() => setErrorModal(null)}
       />
 
-      <main className="flex min-h-[100svh] flex-1 items-center justify-center overflow-y-auto px-4 py-6 sm:px-8 xl:h-screen xl:overflow-hidden">
-        <div className="w-full max-w-[480px] overflow-y-auto rounded-lg border border-black/10 bg-white px-4 py-5 shadow-sm sm:px-8 sm:py-7 xl:max-h-[calc(100vh-2rem)]">
+      <main className="flex min-h-[100svh] flex-1 items-center justify-center px-4 py-5 sm:px-8 xl:h-screen xl:overflow-hidden">
+        <div className="w-full max-w-[480px] rounded-lg border border-black/10 bg-white px-4 py-4 shadow-sm sm:px-8 sm:py-6">
           <div className="text-center">
             <Link href="/" className="inline-flex justify-center">
               <Image
                 src="/images/ace-logo.png"
                 alt="ACE-SPED logo"
-                width={64}
-                height={64}
+                width={56}
+                height={56}
                 className="rounded-full object-contain ring-4 ring-[rgb(3,158,29)]/15 bg-white"
               />
             </Link>
-            <h1 className="mt-4 text-lg font-bold leading-snug text-[#142034] sm:text-xl">
+            <h1 className="mt-3 text-base font-bold leading-snug text-[#142034] sm:text-lg">
               Africa Centre of Excellence for Sustainable Power and Energy Development
             </h1>
-            <p className="mt-1.5 text-sm text-black/60">Login to gain access</p>
+            <p className="mt-1 text-sm text-black/60">Login to gain access</p>
           </div>
 
-          <form id="student-login-form" onSubmit={handleSubmit} className="mt-6 space-y-4 text-left">
+          <form id="student-login-form" onSubmit={handleSubmit} className="mt-5 space-y-3.5 text-left">
             {error && (
               <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5">
                 <p className="text-sm text-red-700">{error}</p>
@@ -222,7 +222,7 @@ export default function StudentLoginPage() {
             </button>
           </form>
 
-          <div className="mt-5 border-t border-black/[.08] pt-4">
+          <div className="mt-4 border-t border-black/[.08] pt-3">
             <button
               type="button"
               onClick={() => setShowInstructions((prev) => !prev)}
@@ -232,7 +232,7 @@ export default function StudentLoginPage() {
               <span className="text-black/40">{showInstructions ? '−' : '+'}</span>
             </button>
             {showInstructions && (
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-black/65">
+              <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs leading-relaxed text-black/65 sm:text-sm">
                 <li>Complete your ACE-SPED application and await admission confirmation.</li>
                 <li>
                   After acceptance, you will receive your registration number and temporary password
@@ -253,7 +253,7 @@ export default function StudentLoginPage() {
             )}
           </div>
 
-          <p className="mt-5 text-center text-xs text-black/45">
+          <p className="mt-4 text-center text-xs text-black/45">
             <Link href="/" className="hover:text-[rgb(3,158,29)]">
               Back to home
             </Link>

@@ -26,6 +26,7 @@ import {
   BadgeCheck,
   GraduationCap,
   Receipt,
+  Share,
 } from "lucide-react";
 import { useRoleNavigation, type RoleNavItem } from "@/app/hooks/useRoleNavigation";
 import SidebarNavSkeleton from "@/app/components/shared/SidebarNavSkeleton";
@@ -33,13 +34,13 @@ import SidebarNavSkeleton from "@/app/components/shared/SidebarNavSkeleton";
 const FALLBACK_NAVIGATION: RoleNavItem[] = [
   { name: "Dashboard", href: "/students", icon: LayoutDashboard },
   {
-    name: "Academic Fees",
-    href: "/students/academic-fees",
+    name: "Manage Fees",
+    href: "/students/manage-fees",
     icon: Wallet,
     children: [
-      { name: "Acceptance Fee", href: "/students/academic-fees/acceptance-fee", icon: BadgeCheck },
-      { name: "School Fees", href: "/students/academic-fees/school-fees", icon: GraduationCap },
-      { name: "Other Fees", href: "/students/academic-fees/other-fees", icon: Receipt },
+      { name: "Acceptance Fee", href: "/students/manage-fees/acceptance-fee", icon: BadgeCheck },
+      { name: "School Fees", href: "/students/manage-fees/school-fees", icon: GraduationCap },
+      { name: "Other Fees", href: "/students/manage-fees/other-fees", icon: Receipt },
     ],
   },
   {
@@ -48,8 +49,9 @@ const FALLBACK_NAVIGATION: RoleNavItem[] = [
     icon: BookOpen,
   },
   { name: "Results", href: "/students/results", icon: BarChart2 },
-  { name: "Profile", href: "/students/profile", icon: User },
+  { name: "My Profile", href: "/students/my-profile", icon: User },
   { name: "Documents", href: "/students/documents", icon: Folder },
+  { name: "Share Docs", href: "/students/share-docs", icon: Share },
   { name: "Support", href: "/students/support", icon: LifeBuoy },
 ];
 
@@ -83,8 +85,10 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
   const [openFlyout, setOpenFlyout] = useState<string | null>(null);
   const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
   const [mounted, setMounted] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
   const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -174,7 +178,29 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
 
   useEffect(() => {
     setOpenFlyout(null);
+    setUserMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!userMenuRef.current?.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [userMenuOpen]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch (error) {
+      console.error("Logout failed:", error);
+    } finally {
+      router.push("/students/login");
+    }
+  };
 
   const handlePasswordChange = async () => {
     setPasswordError("");
@@ -220,17 +246,6 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
       setUpdatingPassword(false);
     }
   };
-
-  if (loadingUser) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600 dark:text-gray-400">Loading...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
@@ -329,7 +344,7 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 z-40 h-screen transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        className={`print:hidden fixed top-0 left-0 z-40 h-screen transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
           } bg-linear-to-b from-green-900 to-emerald-900 border-r border-green-950 w-64`}
       >
         <div className="h-full flex flex-col">
@@ -486,16 +501,10 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
                 </div>
               </div>
               <button
-                onClick={async () => {
-                  try {
-                    await fetch("/api/auth/logout", { method: "POST" });
-                    router.push("/students/login");
-                  } catch (error) {
-                    console.error("Logout failed:", error);
-                  }
-                }}
+                type="button"
+                onClick={() => void handleLogout()}
                 className="text-white/80 hover:text-white hover:bg-white/15 rounded-md p-1.5 transition-colors ml-2 shrink-0"
-                title="Logout"
+                title="Log out"
               >
                 <LogOut className="h-5 w-5" />
               </button>
@@ -506,10 +515,10 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
 
       {/* Main Content */}
       <div
-        className={`${sidebarOpen ? "ml-64" : "ml-0"} transition-all duration-300`}
+        className={`${sidebarOpen ? "ml-64" : "ml-0"} print:ml-0 transition-all duration-300`}
       >
         {/* Top Bar */}
-        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-30">
+        <header className="print:hidden bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-30">
           <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
             <div className="flex items-center">
               <button
@@ -541,17 +550,65 @@ export default function StudentLayout({ children }: StudentLayoutProps) {
                 <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full"></span>
               </button>
 
-              {/* Quick user indicator */}
-              <button className="flex items-center space-x-2 p-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
-                <User className="h-6 w-6" />
-                <ChevronDown className="h-4 w-4" />
-              </button>
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((open) => !open)}
+                  className="flex items-center gap-1.5 rounded-lg p-1.5 text-gray-700 hover:bg-gray-100 sm:p-2 dark:text-gray-300 dark:hover:bg-gray-700"
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                  aria-label="User menu"
+                >
+                  {currentUser?.avatar ? (
+                    <img
+                      src={currentUser.avatar}
+                      alt={getDisplayName()}
+                      className="h-8 w-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-700 text-sm font-medium text-white">
+                      {getInitials()}
+                    </div>
+                  )}
+                  <ChevronDown
+                    className={`hidden h-4 w-4 sm:block transition-transform ${
+                      userMenuOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {userMenuOpen ? (
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-gray-700 dark:bg-gray-800"
+                  >
+                    <Link
+                      href="/students/my-profile"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:text-gray-200 dark:hover:bg-gray-700"
+                    >
+                      <User className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                      Profile
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleLogout()}
+                      className="flex w-full items-center gap-2 px-3 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Log out
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
         </header>
 
         {/* Page Content */}
-        <main className="min-h-screen bg-gray-50 dark:bg-gray-900 px-4 sm:px-6 lg:px-8 xl:px-10 py-6 sm:py-8 pb-12">
+        <main className="min-h-screen bg-gray-50 dark:bg-gray-900 px-4 py-6 pb-12 sm:px-6 sm:py-8 lg:px-8 xl:px-10 print:min-h-0 print:bg-white print:p-0">
           {children}
         </main>
       </div>

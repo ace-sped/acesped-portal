@@ -6,6 +6,7 @@ import {
   User, Lock, Phone, Mail, Save, AlertCircle, Check, Eye, EyeOff, Loader2
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface UserData {
   id: string;
   email: string;
@@ -129,7 +130,7 @@ export default function ProfilePage() {
         roleColor="indigo"
       >
         <div className="p-8 flex items-center justify-center min-h-screen">
-          <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+          <PageLoader />
         </div>
       </RoleLayout>
     );

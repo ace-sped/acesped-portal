@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import {
   replaceFeatureModules,
   serializeFeature,
+  syncFeatureRoles,
   type ModuleInput,
 } from '@/lib/app-features';
 
@@ -27,7 +28,7 @@ export async function GET(
     const { id } = await params;
     const feature = await prisma.appFeature.findUnique({
       where: { id },
-      include: { modules: true },
+      include: { modules: true, roleFeatures: { select: { roleId: true } } },
     });
 
     if (!feature) {
@@ -105,9 +106,16 @@ export async function PUT(
       await replaceFeatureModules(prisma, id, modules);
     }
 
+    if (Array.isArray(body.roleIds)) {
+      await syncFeatureRoles(
+        id,
+        body.roleIds.map((roleId: unknown) => String(roleId))
+      );
+    }
+
     const feature = await prisma.appFeature.findUniqueOrThrow({
       where: { id },
-      include: { modules: true },
+      include: { modules: true, roleFeatures: { select: { roleId: true } } },
     });
 
     return NextResponse.json({
@@ -136,6 +144,26 @@ export async function DELETE(
     }
 
     await prisma.appFeature.delete({ where: { id } });
+
+    // Keep denormalized Role.permissions in sync with the catalog.
+    const roles = await prisma.role.findMany({ select: { id: true, permissions: true } });
+    await Promise.all(
+      roles.map(async (role) => {
+        const permissions = Array.isArray(role.permissions)
+          ? (role.permissions as string[]).filter((name) => name !== existing.name)
+          : [];
+        if (
+          Array.isArray(role.permissions) &&
+          permissions.length === (role.permissions as string[]).length
+        ) {
+          return;
+        }
+        await prisma.role.update({
+          where: { id: role.id },
+          data: { permissions },
+        });
+      })
+    );
 
     return NextResponse.json({
       success: true,

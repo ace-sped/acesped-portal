@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import Navbar from '../components/navbar/page';
 import Footer from '../components/footer/page';
 import { Search, Filter, Calendar, Users, Clock, ArrowRight, FolderGit2, Lock } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { safeSessionStorageGet, safeSessionStorageRemove } from '../../lib/safe-browser-storage';
 
 interface Project {
@@ -134,7 +135,7 @@ export default function ProjectsPage() {
   if (isCheckingAccess) {
     return (
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+        <PageLoader />
       </div>
     );
   }

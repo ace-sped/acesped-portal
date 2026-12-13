@@ -229,23 +229,29 @@ enum FeeType {
 }
 
 model ProgramFee {
-  id          String   @id @default(cuid())
-  programId   String?
-  feeType     FeeType
-  label       String?
-  amount      Int
-  currency    String   @default("NGN")
-  session     String   @default("ALL")
-  description String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  program     Program? @relation(fields: [programId], references: [id], onDelete: Cascade)
+  id            String   @id @default(cuid())
+  programId     String?
+  feeType       FeeType
+  /// Application.programType value (e.g. Masters, PhD, PGD) or ALL
+  programType   String   @default("ALL")
+  /// Application.programChoice value or ALL
+  programChoice String   @default("ALL")
+  label         String?
+  amount        Int
+  currency      String   @default("NGN")
+  session       String   @default("ALL")
+  description   String?
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  program       Program? @relation(fields: [programId], references: [id], onDelete: Cascade)
 
-  @@unique([programId, feeType, session])
+  @@unique([feeType, session, programType, programChoice])
   @@index([programId])
   @@index([feeType])
   @@index([session])
+  @@index([programType])
+  @@index([programChoice])
   @@index([isActive])
   @@map("program_fees")
 }
@@ -429,6 +435,8 @@ model Student {
   matricNumber             String?                     @unique
   registrationNumber       String?                     @unique
   password                 String?
+  /// Plaintext copy of the last issued temporary password (for admin display only).
+  issuedPassword           String?
   status                   StudentStatus               @default(ACTIVE)
   schoolFeePaid            Boolean                     @default(false)
   schoolPaidAt             DateTime?
@@ -847,6 +855,29 @@ model HeadlineStat {
   @@index([isActive])
   @@index([displayOrder])
   @@map("headline_stats")
+}
+
+model Laboratory {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  description   String   @db.Text
+  icon          String?
+  color         String?
+  image         String?
+  equipment     Json?
+  researchAreas Json?
+  capacity      String?
+  location      String?
+  displayOrder  Int      @default(0)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([slug])
+  @@index([isActive])
+  @@index([displayOrder])
+  @@map("laboratories")
 }
 
 enum PublicationContentType {

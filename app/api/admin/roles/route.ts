@@ -115,6 +115,32 @@ const DEFAULT_ROLES: Array<{
       'Oversees innovation strategies, research commercialization, and patenting processes.',
     permissions: ['Dashboard', 'Profile', 'Reports', 'Share Docs'],
   },
+  {
+    role: 'ICT',
+    displayName: 'ICT',
+    description: 'Manages portal content, media, hero slides, news, and DLI records.',
+    permissions: [
+      'Dashboard',
+      'Profile',
+      'DLIs',
+      'Manage News',
+      'Manage Youtube',
+      'Manage Hero',
+    ],
+  },
+  {
+    role: 'Data_Scientist',
+    displayName: 'Data Scientist',
+    description:
+      'Analyses portal enrolment, admissions, and fee metrics; manages headline statistics and reports.',
+    permissions: ['Dashboard', 'Profile', 'Reports', 'Headline Stats'],
+  },
+  {
+    role: 'Monitoring_and_Evaluation_Officer',
+    displayName: 'Monitoring and Evaluation Officer',
+    description: 'Tracks institutional performance indicators and evaluation activities.',
+    permissions: ['Dashboard', 'Profile', 'Reports', 'DLIs'],
+  },
 ];
 
 function serializeRole(

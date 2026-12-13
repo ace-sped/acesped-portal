@@ -61,6 +61,11 @@ export async function POST(request: NextRequest) {
         where: { id: letter.studentId },
         data: { password: hashedPassword },
       });
+      await prisma.$executeRaw`
+        UPDATE students
+        SET "issuedPassword" = ${letter.temporalPassword}
+        WHERE id = ${letter.studentId}
+      `;
     }
 
     const pdfBuffer = await buildAdmissionConfirmationLetterPdf({

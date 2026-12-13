@@ -113,12 +113,12 @@ function NavFlyoutItem({
         href={item.href}
         role="menuitem"
         onClick={onNavigate}
-        className={`flex items-center px-4 py-2.5 text-sm transition-colors ${
+        className={`flex items-center px-3 py-2 text-sm transition-colors ${
           childActive ? 'bg-white text-green-800' : 'text-white hover:bg-white/15'
         }`}
       >
-        <ChildIcon className={`h-4 w-4 mr-3 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
-        <span className="font-semibold">{item.name}</span>
+        <ChildIcon className={`h-4 w-4 mr-2.5 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
+        <span className="text-sm font-semibold">{item.name}</span>
       </Link>
     );
   }
@@ -136,15 +136,15 @@ function NavFlyoutItem({
         aria-haspopup="menu"
         aria-expanded={nestedOpen}
         onClick={openNested}
-        className={`flex w-full items-center justify-between px-4 py-2.5 text-sm transition-colors ${
+        className={`flex w-full items-center justify-between px-3 py-2 text-sm transition-colors ${
           childActive ? 'bg-white text-green-800' : 'text-white hover:bg-white/15'
         }`}
       >
-        <span className="flex items-center min-w-0">
-          <ChildIcon className={`h-4 w-4 mr-3 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
-          <span className="font-semibold truncate">{item.name}</span>
+        <span className="flex min-w-0 items-center">
+          <ChildIcon className={`h-4 w-4 mr-2.5 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
+          <span className="truncate text-sm font-semibold">{item.name}</span>
         </span>
-        <ChevronRight className={`h-3.5 w-3.5 ml-2 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
+        <ChevronRight className={`ml-2 h-3.5 w-3.5 shrink-0 ${childActive ? 'text-green-700' : 'text-white'}`} />
       </button>
 
       {nestedOpen &&
@@ -193,11 +193,13 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [openFlyout, setOpenFlyout] = useState<string | null>(null);
   const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
   const [mounted, setMounted] = useState(false);
   const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
   const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
   const pathname = usePathname();
   const { navigation, loading: loadingNav } = useRoleNavigation({
     fallback: FALLBACK_NAVIGATION,
@@ -227,6 +229,32 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
 
     fetchCurrentUser();
   }, []);
+
+  useEffect(() => {
+    setUserMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!userMenuRef.current?.contains(event.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [userMenuOpen]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/login';
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
 
   // Generate initials from name
   const getInitials = () => {
@@ -302,11 +330,11 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto p-4">
+          <nav className="flex-1 overflow-y-auto p-3">
             {loadingNav ? (
               <SidebarNavSkeleton tone="dark" count={8} />
             ) : (
-            <ul className="space-y-2">
+            <ul className="space-y-1">
               {navigation.map((item) => {
                 const Icon = item.icon;
                 const hasChildren = Boolean(item.children?.length);
@@ -331,7 +359,7 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
                       <button
                         type="button"
                         onClick={() => openNavFlyout(item.name)}
-                        className={`w-full flex items-center justify-between px-4 py-3 rounded-lg transition-colors ${isActive
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${isActive
                           ? 'bg-white text-green-800 shadow-sm'
                           : 'text-white hover:bg-white/15'
                           }`}
@@ -339,10 +367,10 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
                         aria-haspopup="menu"
                       >
                         <span className="flex items-center">
-                          <Icon className={`h-5 w-5 mr-3 ${isActive ? 'text-green-700' : 'text-white'}`} />
-                          <span className="font-semibold">{item.name}</span>
+                          <Icon className={`h-4 w-4 mr-2.5 shrink-0 ${isActive ? 'text-green-700' : 'text-white'}`} />
+                          <span className="text-sm font-semibold">{item.name}</span>
                         </span>
-                        <ChevronRight className={`h-4 w-4 transition-transform ${isFlyoutOpen ? 'translate-x-0.5' : ''} ${isActive ? 'text-green-700' : 'text-white'}`} />
+                        <ChevronRight className={`h-3.5 w-3.5 transition-transform ${isFlyoutOpen ? 'translate-x-0.5' : ''} ${isActive ? 'text-green-700' : 'text-white'}`} />
                       </button>
 
                       {mounted && isFlyoutOpen && createPortal(
@@ -376,13 +404,13 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
                   <li key={item.name}>
                     <Link
                       href={item.href}
-                      className={`flex items-center px-4 py-3 rounded-lg transition-colors ${isActive
+                      className={`flex items-center px-3 py-2 rounded-lg transition-colors ${isActive
                         ? 'bg-white text-green-800 shadow-sm'
                         : 'text-white hover:bg-white/15'
                         }`}
                     >
-                      <Icon className={`h-5 w-5 mr-3 ${isActive ? 'text-green-700' : 'text-white'}`} />
-                      <span className="font-semibold">{item.name}</span>
+                      <Icon className={`h-4 w-4 mr-2.5 shrink-0 ${isActive ? 'text-green-700' : 'text-white'}`} />
+                      <span className="text-sm font-semibold">{item.name}</span>
                     </Link>
                   </li>
                 );
@@ -418,14 +446,8 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
                 </div>
               </div>
               <button
-                onClick={async () => {
-                  try {
-                    await fetch('/api/auth/logout', { method: 'POST' });
-                    window.location.href = '/login';
-                  } catch (error) {
-                    console.error('Logout failed:', error);
-                  }
-                }}
+                type="button"
+                onClick={() => void handleLogout()}
                 className="text-white/80 hover:text-white hover:bg-white/15 rounded-md p-1.5 transition-colors ml-2 flex-shrink-0"
                 title="Logout"
               >
@@ -456,16 +478,63 @@ export default function DeputyCenterLeaderLayout({ children, noPageScroll = fals
 
             <div className="flex items-center space-x-4">
               {/* Notifications */}
-              <button className="relative p-2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
+              <button
+                type="button"
+                className="relative rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+              >
                 <Bell className="h-6 w-6" />
-                <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full"></span>
+                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-red-500" />
               </button>
 
               {/* User Menu */}
-              <button className="flex items-center space-x-2 p-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg">
-                <User className="h-6 w-6" />
-                <ChevronDown className="h-4 w-4" />
-              </button>
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((open) => !open)}
+                  className="flex items-center space-x-2 rounded-lg p-2 text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"
+                  aria-haspopup="menu"
+                  aria-expanded={userMenuOpen}
+                >
+                  {currentUser?.avatar ? (
+                    <img
+                      src={currentUser.avatar}
+                      alt={getDisplayName()}
+                      className="h-7 w-7 rounded-full object-cover"
+                    />
+                  ) : (
+                    <User className="h-6 w-6" />
+                  )}
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}
+                  />
+                </button>
+
+                {userMenuOpen ? (
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-50 mt-2 w-48 overflow-hidden rounded-xl border border-[#e5f3ea] bg-white py-1 shadow-lg"
+                  >
+                    <Link
+                      href="/deputy-center-leader/profile"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-[#f7fbf8]"
+                    >
+                      <User className="h-4 w-4 text-emerald-700" />
+                      Profile
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleLogout()}
+                      className="flex w-full items-center gap-2 px-3 py-2.5 text-sm font-medium text-rose-700 hover:bg-rose-50"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Logout
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
         </header>

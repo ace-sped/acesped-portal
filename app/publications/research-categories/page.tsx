@@ -21,7 +21,7 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
-import type { Publication } from '@/lib/publications';
+import type { Publication } from '@/lib/publications-shared';
 
 type CategoryCard = {
   title: string;

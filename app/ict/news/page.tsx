@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import RoleLayout from '../../components/shared/RoleLayout';
+import IctLayout from '../components/IctLayout';
 import Image from 'next/image';
 import {
   Newspaper, Plus, Search, Edit, Trash2, Eye,
@@ -390,11 +390,7 @@ export default function NewsManagement() {
   };
 
   return (
-    <RoleLayout
-      rolePath="ict"
-      roleDisplayName="ICT"
-      roleColor="blue"
-    >
+    <IctLayout>
       <div className="p-8">
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
@@ -902,7 +898,7 @@ export default function NewsManagement() {
           </div>
         )}
       </div>
-    </RoleLayout>
+    </IctLayout>
   );
 }
 

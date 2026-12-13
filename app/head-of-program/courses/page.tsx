@@ -6,6 +6,7 @@ import RoleLayout from '../../components/shared/RoleLayout';
 import {
     Search, BookOpen, Plus, Trash2, User, Loader2, X, Users, ChevronDown, Filter, GraduationCap, Calendar
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from 'react-hot-toast';
 
 interface Lecturer {
@@ -271,7 +272,7 @@ export default function CoursesPage() {
                 <div className="space-y-4">
                     {loading ? (
                         <div className="flex justify-center p-12">
-                            <Loader2 className="h-8 w-8 animate-spin text-orange-600" />
+                            <PageLoader />
                         </div>
                     ) : filteredCourses.length === 0 ? (
                         <div className="bg-white dark:bg-gray-800 p-12 text-center rounded-xl shadow-sm">
@@ -473,7 +474,7 @@ export default function CoursesPage() {
                         <div className="p-0 overflow-y-auto flex-1">
                             {loadingStudents ? (
                                 <div className="flex flex-col items-center justify-center py-12">
-                                    <Loader2 className="h-8 w-8 text-orange-600 animate-spin mb-2" />
+                                    <PageLoader />
                                     <p className="text-sm text-gray-500 dark:text-gray-400">Loading students...</p>
                                 </div>
                             ) : courseStudents.length === 0 ? (

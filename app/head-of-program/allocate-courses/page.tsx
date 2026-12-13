@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import RoleLayout from '../../components/shared/RoleLayout';
 import { BookOpen, Clock, BarChart, AlertCircle } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface Course {
     id: string;
     title: string;
@@ -60,7 +61,7 @@ export default function AllocateCourses() {
             <div className="space-y-8">
                 {loading ? (
                     <div className="flex justify-center items-center h-64">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+                        <PageLoader />
                     </div>
                 ) : error ? (
                     <div className="bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 p-4 rounded-lg flex items-center">

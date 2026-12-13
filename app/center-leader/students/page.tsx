@@ -4,9 +4,10 @@
 import React, { useState, useEffect } from 'react';
 import CenterLeaderLayout from '../components/CenterLeaderLayout';
 import {
-    Search, GraduationCap, ChevronLeft, ChevronRight, Loader2,
+    Search, GraduationCap, ChevronLeft, ChevronRight,
     Eye, FileText, MoreVertical
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import Link from 'next/link';
 
 interface Student {
@@ -105,7 +106,7 @@ export default function StudentsPage() {
                                     <tr>
                                         <td colSpan={6} className="py-8 text-center">
                                             <div className="flex justify-center items-center">
-                                                <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
+                                                <PageLoader />
                                                 <span className="ml-2 text-gray-500">Loading students...</span>
                                             </div>
                                         </td>

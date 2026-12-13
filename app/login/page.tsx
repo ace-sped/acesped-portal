@@ -11,6 +11,7 @@ import {
   isNetworkErrorMessage,
   isTechnicalErrorMessage,
 } from '@/lib/friendly-error';
+import { resolveDashboardRouteForRole } from '@/lib/dashboard-route';
 
 const REMEMBER_KEY = 'acesped-staff-login-email';
 
@@ -89,29 +90,11 @@ export default function LoginPage() {
         // ignore storage errors
       }
 
-      const roleToRoute: { [key: string]: string } = {
-        SUPER_ADMIN: '/admin',
-        Center_Leader: '/center-leader',
-        Deputy_Center_Leader: '/deputy-center-leader',
-        Center_Secretary: '/center-secretary',
-        Academic_Program_Coordinator: '/academic-program-coordinator',
-        Applied_Research_Coordinator: '/applied-research-coordinator',
-        Head_of_Program: '/head-of-program',
-        Co_Head_of_Program: '/co-head-of-program',
-        Lecturer: '/lecturer',
-        PG_Rep: '/pg-rep',
-        Staff: '/staff',
-        Head_of_Finance: '/head-of-finance',
-        Industrial_Liaison_Officer: '/industrial-liaison-officer',
-        ICT: '/ict',
-        Monitoring_and_Evaluation_Officer: '/monitoring-and-evaluation-officer',
-        Head_of_Innovation: '/head-of-innovation',
-        HEAD_OF_INNOVATION: '/head-of-innovation',
-        'Super Admin': '/admin',
-        Super_Admin: '/admin',
-      };
-
-      const redirectRoute = roleToRoute[data.user?.role || ''] || '/';
+      const redirectRoute =
+        data.dashboardRoute ||
+        data.user?.dashboardRoute ||
+        resolveDashboardRouteForRole(data.user?.role) ||
+        '/';
       router.push(redirectRoute);
     } catch (err: unknown) {
       setErrorModal({

@@ -10,16 +10,16 @@ import {
   ExternalLink,
   Globe,
   Home,
-  Loader2,
   Quote,
   User,
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import {
   TYPE_BADGE,
   authorInitial,
   formatAuthorNames,
   type Publication,
-} from '@/lib/publications';
+} from '@/lib/publications-shared';
 
 export default function PublicationDetailPage() {
   const params = useParams();
@@ -102,7 +102,7 @@ export default function PublicationDetailPage() {
         <div className="page-shell py-10">
           {loading ? (
             <div className="flex min-h-[40vh] items-center justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-emerald-700" />
+              <PageLoader />
             </div>
           ) : !publication ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">

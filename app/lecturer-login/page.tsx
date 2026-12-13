@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Mail, Lock, Eye, EyeOff, LogIn, Loader2, GraduationCap } from 'lucide-react';
+import { resolveDashboardRouteForRole } from '@/lib/dashboard-route';
 
 export default function LecturerLoginPage() {
   const router = useRouter();
@@ -30,25 +31,11 @@ export default function LecturerLoginPage() {
         throw new Error(data.message || 'Login failed');
       }
 
-      const roleToRoute: { [key: string]: string } = {
-        SUPER_ADMIN: '/admin',
-        Center_Leader: '/center-leader',
-        Deputy_Center_Leader: '/deputy-center-leader',
-        Center_Secretary: '/center-secretary',
-        Academic_Program_Coordinator: '/academic-program-coordinator',
-        Applied_Research_Coordinator: '/applied-research-coordinator',
-        Head_of_Program: '/head-of-program',
-        Co_Head_of_Program: '/co-head-of-program',
-        Lecturer: '/lecturer',
-        PG_Rep: '/pg-rep',
-        Staff: '/staff',
-        Head_of_Finance: '/head-of-finance',
-        Industrial_Liaison_Officer: '/industrial-liaison-officer',
-        ICT: '/ict',
-        Monitoring_and_Evaluation_Officer: '/monitoring-and-evaluation-officer',
-      };
-
-      const redirectRoute = roleToRoute[data.user.role] || '/';
+      const redirectRoute =
+        data.dashboardRoute ||
+        data.user?.dashboardRoute ||
+        resolveDashboardRouteForRole(data.user?.role) ||
+        '/';
       router.push(redirectRoute);
     } catch (err: any) {
       setError(err.message || 'Failed to login. Please check your credentials.');

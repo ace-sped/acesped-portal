@@ -4,9 +4,10 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   Play, BookOpen, Clock, Users, CheckCircle, 
-  ArrowLeft, Loader2, AlertTriangle, Video, 
+  ArrowLeft, AlertTriangle, Video, 
   FileText, Download, Share2, Star
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import Navbar from '@/app/components/navbar/page';
 import Footer from '@/app/components/footer/page';
 import { safeSessionStorageGet } from '../../lib/safe-browser-storage';
@@ -179,10 +180,7 @@ function LearningPageContent() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <Navbar />
         <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <Loader2 className="h-12 w-12 text-green-600 animate-spin mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-gray-400">Loading course content...</p>
-          </div>
+          <PageLoader label="Loading course content…" />
         </div>
         <Footer />
       </div>
@@ -438,10 +436,7 @@ export default function LearningPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <Navbar />
         <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="text-center">
-            <Loader2 className="h-12 w-12 text-green-600 animate-spin mx-auto mb-4" />
-            <p className="text-gray-600 dark:text-gray-400">Loading course content...</p>
-          </div>
+          <PageLoader label="Loading course content…" />
         </div>
         <Footer />
       </div>

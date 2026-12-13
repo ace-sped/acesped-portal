@@ -161,6 +161,11 @@ export async function POST(request: NextRequest) {
       const newStudent = await tx.student.create({
         data: studentData,
       });
+      await tx.$executeRaw`
+        UPDATE students
+        SET "issuedPassword" = ${temporalPassword}
+        WHERE id = ${newStudent.id}
+      `;
       console.log('[Migrate] Student record created. ID:', newStudent.id);
 
       // Create personal info

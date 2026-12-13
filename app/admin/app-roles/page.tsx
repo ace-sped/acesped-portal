@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { remapFeatureRoute, resolveModuleDisplayRoute } from '@/lib/remap-routes';
 import AdminLayout from '../components/AdminLayout';
 
 type RoleKind = 'ADMIN' | 'PORTAL';
@@ -39,11 +40,15 @@ function FeatureModuleTree({
   modules,
   selectedModuleIds,
   onToggle,
+  dashboardRoute,
+  parentRoute,
   depth = 0,
 }: {
   modules: FeatureModuleNode[];
   selectedModuleIds: string[];
   onToggle: (moduleId: string, moduleTree: FeatureModuleNode) => void;
+  dashboardRoute: string;
+  parentRoute: string;
   depth?: number;
 }) {
   if (!modules.length) return null;
@@ -56,6 +61,7 @@ function FeatureModuleTree({
       {modules.map((module, index) => {
         const moduleId = module.id;
         const checked = moduleId ? selectedModuleIds.includes(moduleId) : false;
+        const displayRoute = resolveModuleDisplayRoute(module, dashboardRoute, parentRoute);
         return (
           <li key={moduleId || `${module.name}-${index}`}>
             <label className="flex min-w-0 cursor-pointer items-start gap-2 rounded-md px-1 py-1 hover:bg-white">
@@ -71,9 +77,7 @@ function FeatureModuleTree({
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-medium text-gray-700">{module.name}</span>
-                  {module.route ? (
-                    <span className="font-mono text-[10px] text-gray-400">{module.route}</span>
-                  ) : null}
+                  <span className="font-mono text-[10px] text-gray-400">{displayRoute}</span>
                 </span>
               </span>
             </label>
@@ -82,6 +86,8 @@ function FeatureModuleTree({
                 modules={module.children}
                 selectedModuleIds={selectedModuleIds}
                 onToggle={onToggle}
+                dashboardRoute={dashboardRoute}
+                parentRoute={displayRoute}
                 depth={depth + 1}
               />
             ) : null}
@@ -636,8 +642,12 @@ export function AppRolesScreen() {
                   </button>
                 </div>
                 <p className="mb-2 text-xs text-gray-500">
-                  Check admin sidebar features this role can access. Nested modules are shown under
-                  each menu feature. Use the arrows to set the dashboard menu order.
+                  Check sidebar features this role can access. Shown routes are auto-mapped under this
+                  role&apos;s dashboard (e.g. Profile becomes{' '}
+                  <span className="font-mono text-emerald-700">
+                    {(form.dashboardRoute.replace(/\/$/, '') || '/admin') + '/profile'}
+                  </span>
+                  ). Use the arrows to set the menu order.
                 </p>
                 <div className="max-h-80 space-y-1 overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-2">
                   {orderedFeatures.length === 0 ? (
@@ -648,6 +658,10 @@ export function AppRolesScreen() {
                     orderedFeatures.map((feature) => {
                       const checked = form.featureIds.includes(feature.id);
                       const selectedIndex = form.featureIds.indexOf(feature.id);
+                      const roleRoute = remapFeatureRoute(
+                        feature.route,
+                        form.dashboardRoute.trim() || '/admin'
+                      );
                       return (
                         <div
                           key={feature.id}
@@ -675,9 +689,14 @@ export function AppRolesScreen() {
                                     </span>
                                   ) : null}
                                 </span>
-                                <span className="mt-0.5 block font-mono text-xs text-gray-500">
-                                  {feature.route}
+                                <span className="mt-0.5 block font-mono text-xs text-emerald-700">
+                                  {roleRoute}
                                 </span>
+                                {roleRoute !== feature.route ? (
+                                  <span className="mt-0.5 block font-mono text-[10px] text-gray-400">
+                                    from {feature.route}
+                                  </span>
+                                ) : null}
                               </span>
                             </label>
                             <div className="flex shrink-0 items-center gap-1 pt-0.5">
@@ -714,6 +733,8 @@ export function AppRolesScreen() {
                               onToggle={(moduleId, moduleTree) =>
                                 toggleModule(feature.id, moduleId, moduleTree)
                               }
+                              dashboardRoute={form.dashboardRoute.trim() || '/admin'}
+                              parentRoute={roleRoute}
                             />
                           </div>
                         </div>

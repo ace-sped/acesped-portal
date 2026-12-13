@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { AcademicFeesPage } from "../page";
+import { StudentFeesPage } from '../../components/StudentFeesPage';
 
 export default function AcceptanceFeePage() {
   return (
-    <AcademicFeesPage
+    <StudentFeesPage
       title="Acceptance Fee"
       description="View and pay your acceptance fee."
       feeType="ACCEPTANCE"

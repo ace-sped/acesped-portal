@@ -1,29 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
 import { jwtVerify } from 'jose';
+import {
+  ACADEMIC_SESSION_OPTIONS,
+  SEMESTER_OPTIONS,
+  isKnownAcademicSession,
+  isKnownSemester,
+} from '@/lib/academic-session-constants';
+import {
+  getAcademicSessionSettings,
+  setAcademicSessionSettings,
+} from '@/lib/academic-session-settings';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
 );
-
-const ACADEMIC_SESSIONS = ['2025/2026', '2026/2027', '2027/2028'] as const;
-const SEMESTERS = ['First', 'Second'] as const;
-
-async function getSetting(key: string): Promise<string | null> {
-  const row = await prisma.systemSetting.findUnique({
-    where: { key },
-    select: { value: true },
-  });
-  return row?.value ?? null;
-}
-
-async function setSetting(key: string, value: string) {
-  await prisma.systemSetting.upsert({
-    where: { key },
-    create: { key, value, updatedAt: new Date() },
-    update: { value, updatedAt: new Date() },
-  });
-}
 
 // GET current active session + semester (for APC)
 export async function GET(request: NextRequest) {
@@ -38,14 +28,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 });
     }
 
-    const academicSession = await getSetting('active_academic_session');
-    const semester = await getSetting('active_semester');
+    const settings = await getAcademicSessionSettings();
 
     return NextResponse.json({
       success: true,
-      academicSession: academicSession || '2025/2026',
-      semester: semester || 'First',
-      options: { academicSessions: ACADEMIC_SESSIONS, semesters: SEMESTERS },
+      academicSession: settings.academicSession,
+      semester: settings.semester,
+      options: {
+        academicSessions: ACADEMIC_SESSION_OPTIONS,
+        semesters: SEMESTER_OPTIONS,
+      },
     });
   } catch (error) {
     const err = error as Error;
@@ -81,27 +73,33 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json();
     const { academicSession, semester } = body;
 
-    if (!academicSession || !ACADEMIC_SESSIONS.includes(academicSession)) {
+    if (
+      !academicSession ||
+      (!isKnownAcademicSession(academicSession) &&
+        !String(academicSession).match(/^\d{4}\/\d{4}$/))
+    ) {
       return NextResponse.json(
-        { success: false, message: 'Invalid academic session. Must be one of: ' + ACADEMIC_SESSIONS.join(', ') },
+        {
+          success: false,
+          message:
+            'Invalid academic session. Use a listed year or format YYYY/YYYY.',
+        },
         { status: 400 }
       );
     }
-    if (!semester || !SEMESTERS.includes(semester)) {
+    if (!semester || !isKnownSemester(semester)) {
       return NextResponse.json(
         { success: false, message: 'Invalid semester. Must be First or Second' },
         { status: 400 }
       );
     }
 
-    await setSetting('active_academic_session', academicSession);
-    await setSetting('active_semester', semester);
+    const updated = await setAcademicSessionSettings(academicSession, semester);
 
     return NextResponse.json({
       success: true,
       message: 'Active session updated successfully',
-      academicSession,
-      semester,
+      ...updated,
     });
   } catch (error) {
     const err = error as Error;

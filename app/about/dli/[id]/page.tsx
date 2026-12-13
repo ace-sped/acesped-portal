@@ -7,7 +7,6 @@ import Navbar from '../../../components/navbar/page';
 import Footer from '../../../components/footer/page';
 import {
   ArrowLeft,
-  Loader2,
   FileQuestion,
   FileText,
   FileSpreadsheet,
@@ -16,6 +15,7 @@ import {
   Download,
   LogOut,
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import type { LucideIcon } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { dliTypeConfig } from '@/lib/dli-milestones';
@@ -212,7 +212,7 @@ export default function DLIDetailPage({
       <>
         <Navbar />
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center">
-          <Loader2 className="h-12 w-12 animate-spin text-green-600 mb-4" />
+          <PageLoader />
           <p className="text-gray-500 dark:text-gray-400">Checking access...</p>
         </div>
       </>
@@ -273,7 +273,7 @@ export default function DLIDetailPage({
           <div className="page-shell">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-16 text-gray-500 dark:text-gray-400">
-                <Loader2 className="h-12 w-12 animate-spin mb-4 text-green-600" />
+                <PageLoader />
                 <p>Loading document...</p>
               </div>
             ) : error || !dli ? (
@@ -351,7 +351,7 @@ export default function DLIDetailPage({
                             <div className="w-full h-full min-h-[75vh] flex flex-col overflow-hidden">
                               {excelLoading ? (
                                 <div className="flex flex-1 flex-col items-center justify-center py-16 text-gray-500 dark:text-gray-400">
-                                  <Loader2 className="h-10 w-10 animate-spin text-green-600 mb-2" />
+                                  <PageLoader />
                                   <p>Loading spreadsheet...</p>
                                 </div>
                               ) : excelError ? (

@@ -2,12 +2,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 import { prisma } from '@/lib/prisma';
 import type { FeeType } from '@prisma/client';
+import { canonicalizeRole, roleMatches } from '@/lib/roles';
+import {
+  normalizeFeeProgramChoice,
+  normalizeFeeProgramType,
+} from '@/lib/program-fee-type';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
 );
 
 const FEE_TYPES: FeeType[] = ['APPLICATION', 'ACCEPTANCE', 'SCHOOL', 'OTHER'];
+
+const FEE_MANAGER_ROLES = [
+  'Deputy_Center_Leader',
+  'SUPER_ADMIN',
+  'Center_Leader',
+  'ICT',
+] as const;
 
 async function requireDeputy(request: NextRequest) {
   const token = request.cookies.get('auth-token')?.value;
@@ -16,20 +28,28 @@ async function requireDeputy(request: NextRequest) {
   }
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
-    const userRole = payload.role as string;
-    if (
-      userRole !== 'Deputy_Center_Leader' &&
-      userRole !== 'SUPER_ADMIN' &&
-      userRole !== 'Center_Leader'
-    ) {
+    const userId = payload.userId as string | undefined;
+    let userRole = (payload.role as string | undefined) || '';
+
+    // Prefer live DB role so fees-settings works after role changes / stale JWTs.
+    if (userId) {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      if (user?.role) userRole = user.role;
+    }
+
+    const role = canonicalizeRole(userRole) || userRole;
+    if (!roleMatches(role, FEE_MANAGER_ROLES)) {
       return {
         error: NextResponse.json(
-          { success: false, message: 'Unauthorized. Deputy Center Leader access required.' },
+          { success: false, message: 'Unauthorized. Fee manager access required.' },
           { status: 403 }
         ),
       };
     }
-    return { payload };
+    return { payload, role };
   } catch {
     return { error: NextResponse.json({ success: false, message: 'Invalid token' }, { status: 401 }) };
   }
@@ -62,6 +82,14 @@ export async function PUT(
     const body = await request.json();
     const feeType = toFeeType(body.feeType) || existing.feeType;
     const session = body.session === undefined ? existing.session : normalizeSession(body.session);
+    const programType =
+      body.programType === undefined
+        ? normalizeFeeProgramType(existing.programType)
+        : normalizeFeeProgramType(body.programType);
+    const programChoice =
+      body.programChoice === undefined && body.programme === undefined
+        ? normalizeFeeProgramChoice(existing.programChoice)
+        : normalizeFeeProgramChoice(body.programChoice ?? body.programme);
     const amount =
       body.amount === undefined ? existing.amount : Number(body.amount);
     const label =
@@ -82,18 +110,29 @@ export async function PUT(
         : String(body.currency || 'NGN').trim().toUpperCase() || 'NGN';
     const isActive =
       body.isActive === undefined ? existing.isActive : Boolean(body.isActive);
+
+    let programId: string | null = null;
     const rawProgramId =
       body.programId === undefined
         ? existing.programId || ''
         : String(body.programId || '').trim();
-    const programId = feeType === 'SCHOOL' ? rawProgramId || null : null;
-
-    if (feeType === 'SCHOOL' && !programId) {
-      return NextResponse.json(
-        { success: false, message: 'programme is required for school fees' },
-        { status: 400 }
-      );
+    if (rawProgramId && rawProgramId.toUpperCase() !== 'ALL' && !rawProgramId.includes(' ')) {
+      const found = await prisma.program.findUnique({
+        where: { id: rawProgramId },
+        select: { id: true },
+      });
+      programId = found?.id || null;
     }
+    if (!programId && programChoice !== 'ALL') {
+      const programs = await prisma.program.findMany({
+        where: { isActive: true },
+        select: { id: true, title: true },
+      });
+      const needle = programChoice.trim().toLowerCase();
+      programId =
+        programs.find((program) => program.title.trim().toLowerCase() === needle)?.id || null;
+    }
+
     if (!Number.isFinite(amount) || amount < 0) {
       return NextResponse.json(
         { success: false, message: 'amount must be a non-negative number' },
@@ -101,22 +140,13 @@ export async function PUT(
       );
     }
 
-    if (programId) {
-      const program = await prisma.program.findUnique({
-        where: { id: programId },
-        select: { id: true },
-      });
-      if (!program) {
-        return NextResponse.json({ success: false, message: 'Program not found' }, { status: 404 });
-      }
-    }
-
     const conflict = await prisma.programFee.findFirst({
       where: {
         id: { not: id },
         feeType,
         session,
-        ...(programId ? { programId } : { programId: null }),
+        programType,
+        programChoice,
       },
       select: { id: true },
     });
@@ -124,9 +154,7 @@ export async function PUT(
       return NextResponse.json(
         {
           success: false,
-          message: programId
-            ? `A ${feeType.toLowerCase()} fee already exists for this programme and session.`
-            : `A ${feeType.toLowerCase()} fee already exists for this session.`,
+          message: `A ${feeType.toLowerCase()} fee already exists for this program type, programme, and session.`,
         },
         { status: 409 }
       );
@@ -137,6 +165,8 @@ export async function PUT(
       data: {
         programId,
         feeType,
+        programType,
+        programChoice,
         session,
         amount: Math.round(amount),
         currency,

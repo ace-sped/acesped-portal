@@ -4,8 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   GraduationCap, Microscope, Lightbulb, Briefcase, ArrowRight, ArrowLeft,
-  Users, Award, BookOpen, Loader2
+  Users, Award, BookOpen
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import Navbar from '../components/navbar/page';
 import Footer from '../components/footer/page';
 import LoadErrorModal from '../components/LoadErrorModal';
@@ -136,7 +137,7 @@ export default function ServicesPage() {
           {loading ? (
             <div className="py-8 sm:py-12">
               <div className="flex flex-col items-center justify-center">
-                <Loader2 className="h-10 w-10 text-green-600 animate-spin mb-3" />
+                <PageLoader />
                 <p className="text-gray-600 dark:text-gray-400 text-base">Loading services...</p>
                 <p className="text-gray-500 dark:text-gray-500 text-xs mt-1.5">Please wait while we fetch the latest services</p>
               </div>

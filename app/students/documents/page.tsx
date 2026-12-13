@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Folder, UploadCloud, Eye, Download, Loader2, FileText } from "lucide-react";
-import StudentLayout from "../components/StudentLayout";
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from "react-hot-toast";
 
 type StudentDocumentItem = {
@@ -125,8 +125,7 @@ export default function StudentDocumentsPage() {
   };
 
   return (
-    <StudentLayout>
-      <div className="w-full max-w-[1600px] mx-auto">
+    <div className="w-full max-w-[1600px] mx-auto">
         <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white mb-2">
@@ -176,7 +175,7 @@ export default function StudentDocumentsPage() {
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-100 dark:border-gray-700 p-6">
           {loading ? (
             <div className="py-16 text-center text-gray-500 dark:text-gray-400">
-              <Loader2 className="h-6 w-6 animate-spin mx-auto mb-3" />
+              <PageLoader />
               Loading documents...
             </div>
           ) : documents.length === 0 ? (
@@ -284,6 +283,5 @@ export default function StudentDocumentsPage() {
           )}
         </div>
       </div>
-    </StudentLayout>
   );
 }

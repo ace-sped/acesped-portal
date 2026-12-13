@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { SignJWT } from 'jose';
 import bcrypt from 'bcryptjs';
 import { apiErrorPayload } from '@/lib/friendly-error';
+import { resolveDashboardRouteForRole } from '@/lib/dashboard-route';
+import { normalizeRoleKey } from '@/lib/roles';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
@@ -94,6 +96,31 @@ export async function POST(request: NextRequest) {
     }
 
     const canonicalRole = user.role;
+    const normalizedUserRole = normalizeRoleKey(canonicalRole);
+
+    const roleRecord = await prisma.role.findFirst({
+      where: {
+        OR: [
+          { role: canonicalRole },
+          { role: { equals: canonicalRole, mode: 'insensitive' } },
+        ],
+      },
+      select: { role: true, dashboardRoute: true },
+    });
+
+    // Also match normalized keys (DATA_SCIENTIST ≈ Data_Scientist) when exact lookup misses.
+    const allRoles =
+      roleRecord?.dashboardRoute
+        ? null
+        : await prisma.role.findMany({ select: { role: true, dashboardRoute: true } });
+    const matchedRole =
+      roleRecord ||
+      allRoles?.find((item) => normalizeRoleKey(item.role) === normalizedUserRole) ||
+      null;
+
+    const dashboardRoute =
+      (matchedRole?.dashboardRoute && matchedRole.dashboardRoute.trim()) ||
+      resolveDashboardRouteForRole(canonicalRole);
 
     // Create JWT token
     const token = await new SignJWT({
@@ -113,7 +140,8 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       success: true,
       message: 'Login successful',
-      user: { ...userWithoutPassword, role: canonicalRole },
+      dashboardRoute,
+      user: { ...userWithoutPassword, role: canonicalRole, dashboardRoute },
     });
 
     response.cookies.set('auth-token', token, {

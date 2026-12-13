@@ -9,7 +9,6 @@ import {
   Clock,
   GraduationCap,
 } from "lucide-react";
-import StudentLayout from "./components/StudentLayout";
 
 export default function StudentDashboard() {
   const [activeSession, setActiveSession] = useState<string>("2025/2026");
@@ -59,9 +58,9 @@ export default function StudentDashboard() {
 
   const quickLinks = [
     {
-      title: "Pay Academic Fees",
+      title: "Manage Fees",
       description: "View your invoices and complete payments online.",
-      href: "/students/academic-fees",
+      href: "/students/manage-fees",
       icon: Wallet,
     },
     {
@@ -79,8 +78,7 @@ export default function StudentDashboard() {
   ];
 
   return (
-    <StudentLayout>
-      <div className="w-full max-w-[1600px] mx-auto">
+    <div className="w-full max-w-[1600px] mx-auto">
         {/* Header */}
         <div className="mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -201,7 +199,6 @@ export default function StudentDashboard() {
           </div>
         </div>
       </div>
-    </StudentLayout>
   );
 }
 

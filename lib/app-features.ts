@@ -1,5 +1,8 @@
 import type { AppFeatureStatus, AppFeatureType, AppRoleKind, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { ROLE_DASHBOARD_ROUTES } from '@/lib/role-dashboard-routes';
+
+export { ROLE_DASHBOARD_ROUTES };
 
 export type ModuleInput = {
   id?: string;
@@ -47,13 +50,45 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     modules: [{ name: 'Applicants' }, { name: 'IVET Applicants' }, { name: 'Admission Exercise' }],
   },
   {
+    slug: 'academics',
+    name: 'Academics',
+    description: 'Services, programmes, and courses managed from the admin portal.',
+    route: '/admin/services',
+    type: 'MENU',
+    sortOrder: 3,
+    modules: [
+      { name: 'Manage Services', route: '/admin/services' },
+      { name: 'Manage Session', route: '/admin/services/manage-session' },
+      { name: 'Manage Programs', route: '/admin/programs' },
+      { name: 'Manage Courses', route: '/admin/courses' },
+    ],
+  },
+  {
     slug: 'app-features',
     name: 'App Features',
     description: 'Sidebar modules available in the admin portal.',
     route: '/admin/app-features',
     type: 'MENU',
-    sortOrder: 3,
+    sortOrder: 4,
     modules: [{ name: 'App Features' }, { name: 'App Roles' }],
+  },
+  {
+    slug: 'all-settings',
+    name: 'All Settings',
+    description: 'Publications, news, fees, hero, YouTube, and access code settings.',
+    route: '/admin/news',
+    type: 'MENU',
+    sortOrder: 5,
+    modules: [
+      { name: 'Profile', route: '/admin/profile' },
+      { name: 'Publications', route: '/admin/publications' },
+      { name: 'News Settings', route: '/admin/news' },
+      { name: 'Fees Settings', route: '/admin/news/fees-settings' },
+      { name: 'Hero Settings', route: '/admin/hero' },
+      { name: 'Auto email Responses', route: '/admin/news/auto-email-responses' },
+      { name: 'YouTube Settings', route: '/admin/youtube' },
+      { name: 'Access Codes', route: '/admin/access-codes' },
+    ],
   },
   {
     slug: 'profile',
@@ -61,7 +96,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Signed-in administrator account details.',
     route: '/admin/profile',
     type: 'PAGE',
-    sortOrder: 4,
+    sortOrder: 6,
   },
   {
     slug: 'services',
@@ -69,7 +104,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Public services that group the centre programmes.',
     route: '/admin/services',
     type: 'PAGE',
-    sortOrder: 5,
+    sortOrder: 7,
   },
   {
     slug: 'courses',
@@ -77,7 +112,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Course catalogue used for registration and results.',
     route: '/admin/courses',
     type: 'PAGE',
-    sortOrder: 6,
+    sortOrder: 8,
   },
   {
     slug: 'programs',
@@ -85,7 +120,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Postgraduate programmes published on the portal.',
     route: '/admin/programs',
     type: 'PAGE',
-    sortOrder: 7,
+    sortOrder: 9,
   },
   {
     slug: 'manage-fees',
@@ -93,7 +128,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Acceptance, school, application, and other fees by programme.',
     route: '/admin/manage-fees',
     type: 'PAGE',
-    sortOrder: 8,
+    sortOrder: 10,
   },
   {
     slug: 'news',
@@ -101,7 +136,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'News and announcements shown on the public site.',
     route: '/admin/news',
     type: 'PAGE',
-    sortOrder: 9,
+    sortOrder: 11,
   },
   {
     slug: 'headline-stats',
@@ -109,7 +144,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Homepage and About page figures for enrolment, people, research, and partners.',
     route: '/admin/headline-stats',
     type: 'PAGE',
-    sortOrder: 10,
+    sortOrder: 12,
   },
   {
     slug: 'youtube',
@@ -117,7 +152,23 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Videos featured on the public site.',
     route: '/admin/youtube',
     type: 'PAGE',
-    sortOrder: 11,
+    sortOrder: 13,
+  },
+  {
+    slug: 'hero',
+    name: 'Manage Hero',
+    description: 'Homepage hero slides and call-to-action content.',
+    route: '/admin/hero',
+    type: 'PAGE',
+    sortOrder: 14,
+  },
+  {
+    slug: 'dlis',
+    name: 'DLIs',
+    description: 'Disbursement-linked indicators and related ICT records.',
+    route: '/admin/dlis',
+    type: 'PAGE',
+    sortOrder: 15,
   },
   {
     slug: 'roles',
@@ -125,7 +176,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Role permissions for staff menus and actions.',
     route: '/admin/roles',
     type: 'PAGE',
-    sortOrder: 12,
+    sortOrder: 16,
   },
   {
     slug: 'email',
@@ -133,7 +184,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Confirmation, approval, and welcome email templates.',
     route: '/admin/email-messages',
     type: 'PAGE',
-    sortOrder: 13,
+    sortOrder: 17,
   },
   {
     slug: 'access-codes',
@@ -141,7 +192,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Codes that unlock shared project documents.',
     route: '/admin/access-codes',
     type: 'PAGE',
-    sortOrder: 14,
+    sortOrder: 18,
   },
   {
     slug: 'logs',
@@ -149,7 +200,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Recent actions taken inside the admin portal.',
     route: '/admin/logs',
     type: 'PAGE',
-    sortOrder: 15,
+    sortOrder: 19,
   },
   {
     slug: 'settings',
@@ -157,7 +208,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Site, security, notification, and maintenance options.',
     route: '/admin/settings',
     type: 'PAGE',
-    sortOrder: 16,
+    sortOrder: 20,
   },
   {
     slug: 'reports',
@@ -165,7 +216,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Admissions and academic activity reports.',
     route: '/admin/reports',
     type: 'PAGE',
-    sortOrder: 17,
+    sortOrder: 21,
   },
   {
     slug: 'share-docs',
@@ -173,7 +224,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Documents shared with an access code.',
     route: '/admin/share-docs',
     type: 'PAGE',
-    sortOrder: 18,
+    sortOrder: 22,
   },
   {
     slug: 'database',
@@ -181,7 +232,7 @@ export const DEFAULT_APP_FEATURES: FeatureSeed[] = [
     description: 'Operational data behind the portal.',
     route: '/admin/database',
     type: 'PAGE',
-    sortOrder: 19,
+    sortOrder: 23,
   },
 ];
 
@@ -198,6 +249,8 @@ export const PERMISSION_TO_FEATURE_SLUG: Record<string, string> = {
   'Manage News': 'news',
   'Headline Stats': 'headline-stats',
   'Manage Youtube': 'youtube',
+  'Manage Hero': 'hero',
+  DLIs: 'dlis',
   'Manage Team': 'administration',
   'Role Management': 'roles',
   'Manage Email Messages': 'email',
@@ -207,29 +260,10 @@ export const PERMISSION_TO_FEATURE_SLUG: Record<string, string> = {
   'Share Docs': 'share-docs',
   Database: 'database',
   'App Features': 'app-features',
+  'All Settings': 'all-settings',
+  Academics: 'academics',
   Administration: 'administration',
   Admissions: 'admissions',
-};
-
-export const ROLE_DASHBOARD_ROUTES: Record<string, string> = {
-  SUPER_ADMIN: '/admin',
-  Center_Leader: '/center-leader',
-  Deputy_Center_Leader: '/deputy-center-leader',
-  Center_Secretary: '/center-secretary',
-  Academic_Program_Coordinator: '/academic-program-coordinator',
-  Applied_Research_Coordinator: '/applied-research-coordinator',
-  Head_of_Program: '/head-of-program',
-  Co_Head_of_Program: '/co-head-of-program',
-  Lecturer: '/lecturer',
-  PG_Rep: '/pg-rep',
-  Staff: '/staff',
-  Head_of_Finance: '/head-of-finance',
-  Industrial_Liaison_Officer: '/industrial-liaison-officer',
-  ICT: '/ict',
-  Monitoring_and_Evaluation_Officer: '/monitoring-and-evaluation-officer',
-  Student: '/students',
-  Applicant: '/applicant',
-  Head_of_Innovation: '/head-of-innovation',
 };
 
 export const PORTAL_ROLE_KEYS = new Set(['Student', 'Applicant']);
@@ -399,20 +433,72 @@ export async function syncRoleFeatures(
   return permissions;
 }
 
+async function ensureSuperAdminHasFeature(
+  featureId: string,
+  featureName: string,
+  afterSlug?: string
+) {
+  const role = await prisma.role.findUnique({
+    where: { role: 'SUPER_ADMIN' },
+    include: {
+      features: {
+        include: { feature: { select: { slug: true, name: true } } },
+        orderBy: { sortOrder: 'asc' },
+      },
+    },
+  });
+  if (!role) return;
+  if (role.features.some((link) => link.featureId === featureId)) return;
+
+  const after = afterSlug
+    ? role.features.find((link) => link.feature.slug === afterSlug)
+    : undefined;
+  const insertAt = after ? after.sortOrder + 1 : role.features.length;
+
+  await prisma.roleFeature.updateMany({
+    where: { roleId: role.id, sortOrder: { gte: insertAt } },
+    data: { sortOrder: { increment: 1 } },
+  });
+
+  await prisma.roleFeature.create({
+    data: {
+      roleId: role.id,
+      featureId,
+      sortOrder: insertAt,
+    },
+  });
+
+  const permissions = Array.isArray(role.permissions) ? [...(role.permissions as string[])] : [];
+  if (!permissions.includes(featureName)) {
+    permissions.push(featureName);
+    await prisma.role.update({
+      where: { id: role.id },
+      data: { permissions },
+    });
+  }
+}
+
 /** Process-local memo so request handlers don't re-seed on every page load. */
 let defaultsEnsured = false;
 let defaultsEnsurePromise: Promise<void> | null = null;
 
+/**
+ * Seed catalog defaults only on a fresh/empty install.
+ * Intentionally does NOT recreate features that admins deleted — otherwise
+ * /api/auth/nav and /api/admin/roles would bring them back on every refresh.
+ */
 export async function ensureDefaultAppFeatures() {
   if (defaultsEnsured) return;
   if (defaultsEnsurePromise) return defaultsEnsurePromise;
 
   defaultsEnsurePromise = (async () => {
-    const existing = await prisma.appFeature.findMany({ select: { slug: true } });
-    const existingSlugs = new Set(existing.map((feature) => feature.slug));
-    const missing = DEFAULT_APP_FEATURES.filter((seed) => !existingSlugs.has(seed.slug));
+    const existingCount = await prisma.appFeature.count();
+    if (existingCount > 0) {
+      defaultsEnsured = true;
+      return;
+    }
 
-    for (const seed of missing) {
+    for (const seed of DEFAULT_APP_FEATURES) {
       const created = await prisma.appFeature.create({
         data: {
           slug: seed.slug,
@@ -427,6 +513,13 @@ export async function ensureDefaultAppFeatures() {
       if (seed.modules?.length) {
         await replaceFeatureModules(prisma, created.id, seed.modules);
       }
+      const afterSlug =
+        seed.slug === 'academics'
+          ? 'admissions'
+          : seed.slug === 'all-settings'
+            ? 'app-features'
+            : undefined;
+      await ensureSuperAdminHasFeature(created.id, seed.name, afterSlug);
     }
 
     defaultsEnsured = true;
@@ -469,6 +562,126 @@ export async function backfillRoleFeatureLinks() {
   }
 }
 
+/** Assign which roles can view a feature (and its modules). Updates Role.permissions. */
+export async function syncFeatureRoles(
+  featureId: string,
+  roleIds: string[],
+  options?: { grantAllModules?: boolean }
+) {
+  const grantAllModules = options?.grantAllModules !== false;
+  const uniqueRoleIds = Array.from(new Set(roleIds.filter(Boolean)));
+
+  const [feature, roles, existingLinks] = await Promise.all([
+    prisma.appFeature.findUnique({
+      where: { id: featureId },
+      select: {
+        id: true,
+        name: true,
+        modules: { select: { id: true } },
+      },
+    }),
+    prisma.role.findMany({
+      where: { id: { in: uniqueRoleIds } },
+      select: { id: true },
+    }),
+    prisma.roleFeature.findMany({
+      where: { featureId },
+      select: { roleId: true },
+    }),
+  ]);
+
+  if (!feature) return;
+
+  const validRoleIds = new Set(roles.map((role) => role.id));
+  const targetRoleIds = uniqueRoleIds.filter((id) => validRoleIds.has(id));
+  const currentRoleIds = existingLinks.map((link) => link.roleId);
+  const toAdd = targetRoleIds.filter((id) => !currentRoleIds.includes(id));
+  const toRemove = currentRoleIds.filter((id) => !targetRoleIds.includes(id));
+  const moduleIds = feature.modules.map((module) => module.id);
+
+  for (const roleId of toRemove) {
+    await prisma.roleFeature.deleteMany({ where: { roleId, featureId } });
+    if (moduleIds.length) {
+      await prisma.roleFeatureModule.deleteMany({
+        where: { roleId, moduleId: { in: moduleIds } },
+      });
+    }
+
+    const role = await prisma.role.findUnique({
+      where: { id: roleId },
+      select: { permissions: true },
+    });
+    if (!role) continue;
+    const permissions = Array.isArray(role.permissions)
+      ? (role.permissions as string[]).filter((name) => name !== feature.name)
+      : [];
+    await prisma.role.update({
+      where: { id: roleId },
+      data: { permissions },
+    });
+  }
+
+  const grantModulesToRole = async (roleId: string) => {
+    if (!grantAllModules || !moduleIds.length) return;
+    const existingModules = await prisma.roleFeatureModule.findMany({
+      where: { roleId, moduleId: { in: moduleIds } },
+      select: { moduleId: true },
+    });
+    const existingSet = new Set(existingModules.map((item) => item.moduleId));
+    const missing = moduleIds.filter((id) => !existingSet.has(id));
+    if (!missing.length) return;
+
+    const maxModuleSort = await prisma.roleFeatureModule.aggregate({
+      where: { roleId },
+      _max: { sortOrder: true },
+    });
+    await prisma.roleFeatureModule.createMany({
+      data: missing.map((moduleId, index) => ({
+        roleId,
+        moduleId,
+        sortOrder: (maxModuleSort._max.sortOrder ?? -1) + 1 + index,
+      })),
+    });
+  };
+
+  for (const roleId of toAdd) {
+    const maxSort = await prisma.roleFeature.aggregate({
+      where: { roleId },
+      _max: { sortOrder: true },
+    });
+    await prisma.roleFeature.create({
+      data: {
+        roleId,
+        featureId,
+        sortOrder: (maxSort._max.sortOrder ?? -1) + 1,
+      },
+    });
+
+    await grantModulesToRole(roleId);
+
+    const role = await prisma.role.findUnique({
+      where: { id: roleId },
+      select: { permissions: true },
+    });
+    if (!role) continue;
+    const permissions = Array.isArray(role.permissions)
+      ? [...(role.permissions as string[])]
+      : [];
+    if (!permissions.includes(feature.name)) {
+      permissions.push(feature.name);
+      await prisma.role.update({
+        where: { id: roleId },
+        data: { permissions },
+      });
+    }
+  }
+
+  // Keep nested menu modules in sync for roles that already have this feature.
+  for (const roleId of targetRoleIds.filter((id) => !toAdd.includes(id))) {
+    await grantModulesToRole(roleId);
+  }
+}
+
 export function serializeFeature(
   feature: {
     id: string;
@@ -486,6 +699,7 @@ export function serializeFeature(
       route: string | null;
       sortOrder: number;
     }>;
+    roleFeatures?: Array<{ roleId: string }>;
   }
 ) {
   return {
@@ -498,5 +712,6 @@ export function serializeFeature(
     status: feature.status === 'ACTIVE' ? 'Active' : 'Inactive',
     sortOrder: feature.sortOrder,
     modules: buildModuleTree(feature.modules || []),
+    roleIds: (feature.roleFeatures || []).map((link) => link.roleId),
   };
 }

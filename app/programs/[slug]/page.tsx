@@ -18,6 +18,7 @@ import {
   Users,
   Download,
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { TbCurrencyNaira } from 'react-icons/tb';
 import Navbar from '@/app/components/navbar/page';
 import Footer from '@/app/components/footer/page';
@@ -119,7 +120,7 @@ export default function ProgramDetailPage({ params }: { params: Promise<{ slug: 
         <section className="py-20">
           <div className="page-shell">
             <div className="flex flex-col items-center justify-center">
-              <Loader2 className="h-12 w-12 text-green-600 animate-spin mb-4" />
+              <PageLoader />
               <p className="text-gray-600 dark:text-gray-400 text-lg">Loading program...</p>
             </div>
           </div>

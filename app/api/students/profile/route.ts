@@ -78,6 +78,89 @@ export async function GET(request: NextRequest) {
   }
 }
 
+async function getStudentId(request: NextRequest) {
+  const token = request.cookies.get('auth-token')?.value;
+  if (!token) return null;
+  const { payload } = await jwtVerify(token, JWT_SECRET);
+  const studentId = payload.studentId as string;
+  if (!payload.isStudentTable || !studentId) return null;
+  return studentId;
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const studentId = await getStudentId(request);
+    if (!studentId) {
+      return NextResponse.json(
+        { success: false, message: 'Not authenticated' },
+        { status: 401 }
+      );
+    }
+
+    const body = await request.json();
+    const avatar =
+      body?.avatar !== undefined && body.avatar !== null
+        ? String(body.avatar).trim()
+        : null;
+
+    if (!avatar) {
+      return NextResponse.json(
+        { success: false, message: 'Avatar URL is required' },
+        { status: 400 }
+      );
+    }
+
+    const student = await prisma.student.findUnique({
+      where: { id: studentId },
+      select: {
+        id: true,
+        applicationId: true,
+        personalInfo: { select: { id: true } },
+      },
+    });
+
+    if (!student) {
+      return NextResponse.json(
+        { success: false, message: 'Student profile not found' },
+        { status: 404 }
+      );
+    }
+
+    if (student.personalInfo) {
+      await prisma.studentPersonalInfo.update({
+        where: { studentId },
+        data: { avatar },
+      });
+    } else if (student.applicationId) {
+      await prisma.application.update({
+        where: { id: student.applicationId },
+        data: { avatar },
+      });
+    } else {
+      return NextResponse.json(
+        { success: false, message: 'No profile record to update' },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'Profile photo updated',
+      avatar,
+    });
+  } catch (error) {
+    console.error('Profile update error:', error);
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          error instanceof Error ? error.message : 'Failed to update profile',
+      },
+      { status: 500 }
+    );
+  }
+}
+
 
 
 

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import DeputyCenterLeaderLayout from '../components/DeputyCenterLeaderLayout';
 import type { AdmissionLetterData } from '@/lib/admission-confirmation-letter-types';
 import { ExternalLink, FileText, Loader2, Mail, Search, UserPlus, X } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from 'react-hot-toast';
 
 /** Minimum total score required to allow approving an applicant. */
@@ -391,7 +392,7 @@ export default function AdmissionExerciseDeputy() {
                 <div className="flex-1 min-h-0 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     {loading ? (
                         <div className="p-12 text-center">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-500 mx-auto mb-4"></div>
+                            <PageLoader />
                             <p className="text-gray-500">Loading exercises...</p>
                         </div>
                     ) : filteredExercises.length === 0 ? (
@@ -572,7 +573,7 @@ export default function AdmissionExerciseDeputy() {
                             {loadingLetter || !letterData || !pdfObjectUrl ? (
                                 <div className="flex h-[min(58vh,560px)] items-center justify-center rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
                                     <div className="text-center">
-                                        <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-emerald-600" />
+                                        <PageLoader />
                                         <p className="text-sm text-gray-500">
                                             Generating confirmation letter...
                                         </p>

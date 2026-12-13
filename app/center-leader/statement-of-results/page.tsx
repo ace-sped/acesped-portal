@@ -3,6 +3,7 @@
 import React, { useState, useRef } from 'react';
 import CenterLeaderLayout from '../components/CenterLeaderLayout';
 import { Search, Printer, FileText, Loader2, ChevronLeft } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { useReactToPrint } from 'react-to-print';
 
 interface Student {
@@ -172,7 +173,7 @@ export default function StatementOfResultsPage() {
 
                         {loadingResults && (
                             <div className="mt-4 flex items-center justify-center text-purple-600">
-                                <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                                <PageLoader />
                                 Loading results...
                             </div>
                         )}

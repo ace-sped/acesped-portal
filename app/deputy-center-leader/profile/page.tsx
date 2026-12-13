@@ -17,6 +17,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import DeputyCenterLeaderLayout from '../components/DeputyCenterLeaderLayout';
 
 interface UserData {
@@ -305,7 +306,7 @@ export default function DeputyCenterLeaderProfilePage() {
     return (
       <DeputyCenterLeaderLayout>
         <div className="flex min-h-[50vh] items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
+          <PageLoader />
         </div>
       </DeputyCenterLeaderLayout>
     );
@@ -354,7 +355,7 @@ export default function DeputyCenterLeaderProfilePage() {
                     )}
                     {updatingAvatar && (
                       <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                        <Loader2 className="h-6 w-6 animate-spin text-white" />
+                        <PageLoader />
                       </div>
                     )}
                   </div>

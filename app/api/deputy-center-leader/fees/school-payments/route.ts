@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 import { prisma } from '@/lib/prisma';
+import { canonicalizeRole, roleMatches } from '@/lib/roles';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
 );
 
 const SCHOOL_EVIDENCE_DESCRIPTION = 'School fee payment evidence';
+
+const FEE_REVIEWER_ROLES = [
+  'Deputy_Center_Leader',
+  'SUPER_ADMIN',
+  'Center_Leader',
+  'ICT',
+] as const;
 
 async function requireDeputy(request: NextRequest) {
   const token = request.cookies.get('auth-token')?.value;
@@ -18,20 +26,27 @@ async function requireDeputy(request: NextRequest) {
 
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
-    const userRole = payload.role as string;
-    if (
-      userRole !== 'Deputy_Center_Leader' &&
-      userRole !== 'SUPER_ADMIN' &&
-      userRole !== 'Center_Leader'
-    ) {
+    const userId = payload.userId as string | undefined;
+    let userRole = (payload.role as string | undefined) || '';
+
+    if (userId) {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true },
+      });
+      if (user?.role) userRole = user.role;
+    }
+
+    const role = canonicalizeRole(userRole) || userRole;
+    if (!roleMatches(role, FEE_REVIEWER_ROLES)) {
       return {
         error: NextResponse.json(
-          { success: false, message: 'Unauthorized. Deputy Center Leader access required.' },
+          { success: false, message: 'Unauthorized. Fee reviewer access required.' },
           { status: 403 }
         ),
       };
     }
-    return { payload };
+    return { payload, role };
   } catch {
     return {
       error: NextResponse.json({ success: false, message: 'Invalid token' }, { status: 401 }),

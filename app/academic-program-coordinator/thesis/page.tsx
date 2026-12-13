@@ -7,6 +7,7 @@ import {
     CheckCircle, X, ChevronDown, UserPlus, BookOpen
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface ThesisStudent {
     id: string;
     matricNumber: string;
@@ -223,7 +224,7 @@ export default function ThesisPage() {
                                 {loading ? (
                                     <tr>
                                         <td colSpan={4} className="px-6 py-8 text-center">
-                                            <Loader2 className="h-8 w-8 animate-spin mx-auto text-indigo-500" />
+                                            <PageLoader />
                                         </td>
                                     </tr>
                                 ) : filteredStudents.length === 0 ? (

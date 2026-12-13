@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
+  Check,
   Loader2,
   Pencil,
   Plus,
@@ -10,8 +12,16 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from 'react-hot-toast';
 import DeputyCenterLeaderLayout from '../components/DeputyCenterLeaderLayout';
+import {
+  feeProgramChoiceLabel,
+  feeProgramTypeLabel,
+  normalizeFeeProgramChoice,
+  normalizeFeeProgramType,
+  programTypesMatch,
+} from '@/lib/program-fee-type';
 
 type FeeType = 'APPLICATION' | 'ACCEPTANCE' | 'SCHOOL' | 'OTHER';
 
@@ -22,10 +32,18 @@ type ProgramOption = {
   slug: string;
 };
 
+type ProgramChoiceOption = {
+  name: string;
+  programId: string | null;
+  programTypes: string[];
+};
+
 type ProgramFee = {
   id: string;
   programId: string | null;
   feeType: FeeType;
+  programType: string;
+  programChoice: string;
   label: string | null;
   amount: number;
   currency: string;
@@ -35,11 +53,10 @@ type ProgramFee = {
   program: (ProgramOption & { isActive?: boolean }) | null;
 };
 
-const SESSION_OPTIONS = ['ALL', '2025/2026', '2026/2027', '2027/2028'];
-
 type FeeForm = {
-  programId: string;
+  programChoice: string;
   feeType: FeeType;
+  programType: string;
   label: string;
   amount: string;
   currency: string;
@@ -47,6 +64,8 @@ type FeeForm = {
   description: string;
   isActive: boolean;
 };
+
+const SESSION_OPTIONS = ['ALL', '2025/2026', '2026/2027', '2027/2028'];
 
 const FEE_TYPE_OPTIONS: { value: FeeType; label: string }[] = [
   { value: 'APPLICATION', label: 'Application Fee' },
@@ -56,8 +75,9 @@ const FEE_TYPE_OPTIONS: { value: FeeType; label: string }[] = [
 ];
 
 const EMPTY_FORM: FeeForm = {
-  programId: '',
+  programChoice: 'ALL',
   feeType: 'ACCEPTANCE',
+  programType: 'ALL',
   label: '',
   amount: '',
   currency: 'NGN',
@@ -65,6 +85,9 @@ const EMPTY_FORM: FeeForm = {
   description: '',
   isActive: true,
 };
+
+const fieldClass =
+  'mt-1 h-11 w-full rounded-lg border border-[#cfe8d8] bg-white px-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
 
 function formatAmount(amount: number, currency = 'NGN') {
   try {
@@ -107,36 +130,50 @@ export function ManageFeesScreen({
   description = 'Set acceptance, school, application, and other fees per programme.',
 }: ManageFeesScreenProps) {
   const [fees, setFees] = useState<ProgramFee[]>([]);
-  const [programs, setPrograms] = useState<ProgramOption[]>([]);
+  const [programTypes, setProgramTypes] = useState<string[]>([]);
+  const [programChoices, setProgramChoices] = useState<ProgramChoiceOption[]>([]);
   const [sessions, setSessions] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterProgramId, setFilterProgramId] = useState('ALL');
+  const [filterProgramChoice, setFilterProgramChoice] = useState('ALL');
   const [filterFeeType, setFilterFeeType] = useState<string>(initialFeeType);
+  const [filterProgramType, setFilterProgramType] = useState('ALL');
   const [filterSession, setFilterSession] = useState('ALL');
   const [formOpen, setFormOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [selected, setSelected] = useState<ProgramFee | null>(null);
   const [form, setForm] = useState<FeeForm>({
     ...EMPTY_FORM,
     feeType: initialFeeType === 'ALL' ? 'ACCEPTANCE' : initialFeeType,
   });
   const lockFeeType = initialFeeType !== 'ALL';
+  const [alertModal, setAlertModal] = useState<{ title: string; message: string } | null>(null);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null
+  );
+
+  const showMessage = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 4000);
+  };
 
   const loadFees = async () => {
+    setLoading(true);
     try {
-      setLoading(true);
       const response = await fetch('/api/deputy-center-leader/fees');
       const data = await response.json();
       if (!response.ok || !data.success) {
         throw new Error(data.message || 'Failed to load fees');
       }
       setFees(data.fees || []);
-      setPrograms(data.programs || []);
+      setProgramTypes(data.programTypes || []);
+      setProgramChoices(data.programChoices || []);
       setSessions(data.sessions || []);
     } catch (error) {
       console.error(error);
-      toast.error(error instanceof Error ? error.message : 'Failed to load fees');
+      showMessage('error', error instanceof Error ? error.message : 'Failed to load fees');
     } finally {
       setLoading(false);
     }
@@ -149,8 +186,20 @@ export function ManageFeesScreen({
   const filteredFees = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     return fees.filter((fee) => {
-      if (filterProgramId !== 'ALL' && fee.programId !== filterProgramId) return false;
+      if (
+        filterProgramChoice !== 'ALL' &&
+        normalizeFeeProgramChoice(fee.programChoice) !== filterProgramChoice &&
+        fee.program?.title?.trim() !== filterProgramChoice
+      ) {
+        return false;
+      }
       if (filterFeeType !== 'ALL' && fee.feeType !== filterFeeType) return false;
+      if (
+        filterProgramType !== 'ALL' &&
+        !programTypesMatch(fee.programType, filterProgramType)
+      ) {
+        return false;
+      }
       if (filterSession === 'DEFAULT' && fee.session !== 'ALL') return false;
       if (
         filterSession !== 'ALL' &&
@@ -162,8 +211,11 @@ export function ManageFeesScreen({
       if (!q) return true;
       const haystack = [
         fee.program?.title || '',
-        fee.program?.level || '',
+        fee.programChoice || '',
         fee.feeType,
+        fee.programType || '',
+        feeProgramTypeLabel(fee.programType),
+        feeProgramChoiceLabel(fee.programChoice),
         fee.label || '',
         fee.session,
         fee.description || '',
@@ -173,7 +225,7 @@ export function ManageFeesScreen({
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [fees, searchTerm, filterProgramId, filterFeeType, filterSession]);
+  }, [fees, searchTerm, filterProgramChoice, filterFeeType, filterProgramType, filterSession]);
 
   const sessionOptions = useMemo(() => {
     const merged = new Set([...SESSION_OPTIONS, ...sessions]);
@@ -193,8 +245,13 @@ export function ManageFeesScreen({
     setEditingId(null);
     setForm({
       ...EMPTY_FORM,
-      programId: filterProgramId !== 'ALL' ? filterProgramId : '',
-      feeType: lockFeeType ? (initialFeeType as FeeType) : EMPTY_FORM.feeType,
+      programChoice: filterProgramChoice !== 'ALL' ? filterProgramChoice : 'ALL',
+      feeType: lockFeeType
+        ? (initialFeeType as FeeType)
+        : filterFeeType !== 'ALL'
+          ? (filterFeeType as FeeType)
+          : EMPTY_FORM.feeType,
+      programType: filterProgramType !== 'ALL' ? filterProgramType : 'ALL',
     });
     setFormOpen(true);
   };
@@ -202,8 +259,11 @@ export function ManageFeesScreen({
   const openEdit = (fee: ProgramFee) => {
     setEditingId(fee.id);
     setForm({
-      programId: fee.programId || '',
+      programChoice: normalizeFeeProgramChoice(
+        fee.programChoice || fee.program?.title || 'ALL'
+      ),
       feeType: fee.feeType,
+      programType: normalizeFeeProgramType(fee.programType),
       label: fee.label || '',
       amount: String(fee.amount),
       currency: fee.currency || 'NGN',
@@ -216,19 +276,22 @@ export function ManageFeesScreen({
 
   const saveFee = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (form.feeType === 'SCHOOL' && !form.programId) {
-      toast.error('Select a programme for school fees');
-      return;
-    }
     const amount = Number(form.amount);
     if (!Number.isFinite(amount) || amount < 0) {
-      toast.error('Enter a valid amount');
+      showMessage('error', 'Enter a valid amount');
       return;
     }
 
+    const selectedChoice =
+      form.programChoice === 'ALL'
+        ? null
+        : programChoices.find((choice) => choice.name === form.programChoice) || null;
+
     const payload = {
-      programId: form.feeType === 'SCHOOL' ? form.programId : null,
+      programId: selectedChoice?.programId || null,
+      programChoice: form.programChoice || 'ALL',
       feeType: form.feeType,
+      programType: form.programType || 'ALL',
       label: form.label.trim() || null,
       amount,
       currency: form.currency.trim() || 'NGN',
@@ -237,8 +300,8 @@ export function ManageFeesScreen({
       isActive: form.isActive,
     };
 
+    setSaving(true);
     try {
-      setSaving(true);
       const response = await fetch(
         editingId ? `/api/deputy-center-leader/fees/${editingId}` : '/api/deputy-center-leader/fees',
         {
@@ -247,109 +310,142 @@ export function ManageFeesScreen({
           body: JSON.stringify(payload),
         }
       );
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.success) {
-        throw new Error(data.message || 'Failed to save fee');
+        const apiMessage = data.message || 'Failed to save fee';
+        setAlertModal({
+          title:
+            response.status === 409
+              ? 'Fee already exists'
+              : editingId
+                ? 'Could not update fee'
+                : 'Could not add fee',
+          message: apiMessage,
+        });
+        return;
       }
-      toast.success(editingId ? 'Fee updated' : 'Fee created');
+      showMessage('success', editingId ? 'Fee updated' : 'Fee created');
       setFormOpen(false);
+      setEditingId(null);
       await loadFees();
-    } catch (error) {
-      console.error(error);
-      toast.error(error instanceof Error ? error.message : 'Failed to save fee');
+    } catch {
+      setAlertModal({
+        title: 'Could not save fee',
+        message: 'Something went wrong while saving. Please try again.',
+      });
     } finally {
       setSaving(false);
     }
   };
 
-  const deleteFee = async (fee: ProgramFee) => {
-    const confirmed = window.confirm(
-      `Delete ${feeTypeLabel(fee.feeType)}${fee.program ? ` for ${fee.program.title}` : ''}?`
-    );
-    if (!confirmed) return;
+  const deleteFee = async () => {
+    if (!selected) return;
+    setSaving(true);
     try {
-      const response = await fetch(`/api/deputy-center-leader/fees/${fee.id}`, {
+      const response = await fetch(`/api/deputy-center-leader/fees/${selected.id}`, {
         method: 'DELETE',
       });
       const data = await response.json();
       if (!response.ok || !data.success) {
         throw new Error(data.message || 'Failed to delete fee');
       }
-      toast.success('Fee deleted');
+      showMessage('success', 'Fee deleted');
+      setDeleteOpen(false);
+      setSelected(null);
       await loadFees();
     } catch (error) {
       console.error(error);
-      toast.error(error instanceof Error ? error.message : 'Failed to delete fee');
+      showMessage('error', error instanceof Error ? error.message : 'Failed to delete fee');
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
     <>
-      <div className="mx-auto w-full max-w-[1600px]">
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="rounded-xl bg-emerald-50 p-2.5 ring-1 ring-emerald-100">
-              <Wallet className="h-5 w-5 text-emerald-700" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-              <p className="mt-1 text-sm text-gray-500">{description}</p>
-            </div>
+      <div className="mx-auto max-w-7xl space-y-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">{title}</h1>
+            <p className="mt-1 text-sm text-gray-500">{description}</p>
           </div>
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
           >
-            <Plus className="h-4 w-4" />
-            Add Fee
+            <Plus className="mr-2 h-4 w-4" />
+            Add fee
           </button>
         </div>
 
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
-          <div className="rounded-2xl border border-gray-200 bg-white p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Total fees</p>
-            <p className="mt-2 text-2xl font-bold text-gray-900">{stats.total}</p>
+        {message ? (
+          <div
+            className={`flex items-center rounded-xl px-4 py-3 text-sm ${
+              message.type === 'success'
+                ? 'bg-emerald-50 text-emerald-800'
+                : 'bg-rose-50 text-rose-800'
+            }`}
+          >
+            {message.type === 'success' ? (
+              <Check className="mr-2 h-5 w-5 shrink-0" />
+            ) : (
+              <AlertCircle className="mr-2 h-5 w-5 shrink-0" />
+            )}
+            <span>{message.text}</span>
           </div>
-          <div className="rounded-2xl border border-gray-200 bg-white p-4">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Active</p>
-            <p className="mt-2 text-2xl font-bold text-emerald-700">{stats.active}</p>
+        ) : null}
+
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="rounded-2xl border border-[#e5f3ea] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+              Total fees
+            </p>
+            <p className="mt-1 text-2xl font-bold text-gray-900">{stats.total}</p>
+          </div>
+          <div className="rounded-2xl border border-[#e5f3ea] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Active</p>
+            <p className="mt-1 text-2xl font-bold text-emerald-700">{stats.active}</p>
           </div>
           {stats.byType.slice(0, 3).map((item) => (
-            <div key={item.value} className="rounded-2xl border border-gray-200 bg-white p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{item.label}</p>
-              <p className="mt-2 text-2xl font-bold text-gray-900">{item.count}</p>
+            <div
+              key={item.value}
+              className="rounded-2xl border border-[#e5f3ea] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                {item.label}
+              </p>
+              <p className="mt-1 text-2xl font-bold text-gray-900">{item.count}</p>
             </div>
           ))}
         </div>
 
-        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-4 lg:flex-row lg:items-center">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#e5f3ea] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Search programme, fee type, session..."
-              className="h-11 w-full rounded-xl border border-gray-200 bg-gray-50 pl-10 pr-3 text-sm outline-none focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+              className="h-11 w-full rounded-lg border border-[#cfe8d8] bg-white pl-10 pr-3 text-sm outline-none placeholder:text-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
             />
           </div>
           <select
-            value={filterProgramId}
-            onChange={(event) => setFilterProgramId(event.target.value)}
-            className="h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+            value={filterProgramChoice}
+            onChange={(event) => setFilterProgramChoice(event.target.value)}
+            className="h-11 rounded-lg border border-[#cfe8d8] bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
           >
             <option value="ALL">All programmes</option>
-            {programs.map((program) => (
-              <option key={program.id} value={program.id}>
-                {program.title}
+            {programChoices.map((choice) => (
+              <option key={choice.name} value={choice.name}>
+                {choice.name}
               </option>
             ))}
           </select>
           <select
             value={filterFeeType}
             onChange={(event) => setFilterFeeType(event.target.value)}
-            disabled={lockFeeType}
-            className="h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:bg-gray-50 disabled:text-gray-500"
+            className="h-11 rounded-lg border border-[#cfe8d8] bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
           >
             <option value="ALL">All fee types</option>
             {FEE_TYPE_OPTIONS.map((option) => (
@@ -359,9 +455,21 @@ export function ManageFeesScreen({
             ))}
           </select>
           <select
+            value={filterProgramType}
+            onChange={(event) => setFilterProgramType(event.target.value)}
+            className="h-11 rounded-lg border border-[#cfe8d8] bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+          >
+            <option value="ALL">All program types</option>
+            {programTypes.map((type) => (
+              <option key={type} value={type}>
+                {type}
+              </option>
+            ))}
+          </select>
+          <select
             value={filterSession}
             onChange={(event) => setFilterSession(event.target.value)}
-            className="h-11 rounded-xl border border-gray-200 bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+            className="h-11 rounded-lg border border-[#cfe8d8] bg-white px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
           >
             <option value="ALL">All sessions</option>
             <option value="DEFAULT">Default (ALL)</option>
@@ -373,10 +481,10 @@ export function ManageFeesScreen({
           </select>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-[#e5f3ea] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
           {loading ? (
             <div className="flex items-center justify-center px-6 py-16">
-              <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+              <PageLoader />
             </div>
           ) : filteredFees.length === 0 ? (
             <div className="px-6 py-16 text-center">
@@ -385,8 +493,7 @@ export function ManageFeesScreen({
               </div>
               <h3 className="text-lg font-semibold text-gray-900">No fees configured</h3>
               <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
-                Add acceptance, school, or other fees for each programme so students are charged the
-                correct amounts.
+                Add acceptance, school, or other fees so students are charged the correct amounts.
               </p>
               <button
                 type="button"
@@ -394,19 +501,22 @@ export function ManageFeesScreen({
                 className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
               >
                 <Plus className="h-4 w-4" />
-                Add Fee
+                Add fee
               </button>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[900px] text-left">
                 <thead>
-                  <tr className="border-b border-gray-200 bg-gray-50/80">
+                  <tr className="border-b border-[#e5f3ea] bg-[#f7fbf8]">
                     <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Programme
                     </th>
                     <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Fee type
+                    </th>
+                    <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Program type
                     </th>
                     <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Amount
@@ -422,18 +532,13 @@ export function ManageFeesScreen({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[#eef6f1]">
                   {filteredFees.map((fee) => (
-                    <tr key={fee.id} className="hover:bg-gray-50/70">
+                    <tr key={fee.id} className="hover:bg-[#f7fbf8]/70">
                       <td className="px-5 py-4">
-                        {fee.program ? (
-                          <>
-                            <div className="font-medium text-gray-900">{fee.program.title}</div>
-                            <div className="text-xs text-gray-500">{fee.program.level}</div>
-                          </>
-                        ) : (
-                          <div className="font-medium text-gray-900">All programmes</div>
-                        )}
+                        <div className="font-medium text-gray-900">
+                          {feeProgramChoiceLabel(fee.programChoice || fee.program?.title)}
+                        </div>
                         {fee.label ? (
                           <div className="mt-1 text-xs text-gray-500">{fee.label}</div>
                         ) : null}
@@ -444,6 +549,9 @@ export function ManageFeesScreen({
                         >
                           {feeTypeLabel(fee.feeType)}
                         </span>
+                      </td>
+                      <td className="px-5 py-4 text-sm font-medium text-gray-700">
+                        {feeProgramTypeLabel(fee.programType)}
                       </td>
                       <td className="px-5 py-4 font-semibold text-gray-900">
                         {formatAmount(fee.amount, fee.currency)}
@@ -474,7 +582,10 @@ export function ManageFeesScreen({
                           </button>
                           <button
                             type="button"
-                            onClick={() => void deleteFee(fee)}
+                            onClick={() => {
+                              setSelected(fee);
+                              setDeleteOpen(true);
+                            }}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-500 hover:bg-rose-50"
                             aria-label={`Delete ${feeTypeLabel(fee.feeType)}`}
                           >
@@ -491,16 +602,16 @@ export function ManageFeesScreen({
         </div>
       </div>
 
-      {formOpen && (
+      {formOpen ? (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 sm:items-center">
           <form
             onSubmit={(event) => void saveFee(event)}
-            className="my-6 flex max-h-[80vh] w-[60%] min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
+            className="my-6 flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
           >
-            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-gray-100 px-6 py-5">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#e5f3ea] px-6 py-5">
               <div>
                 <h2 className="text-xl font-bold text-gray-900">
-                  {editingId ? 'Edit Fee' : 'Add Fee'}
+                  {editingId ? 'Edit fee' : 'Add fee'}
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
                   Configure fee amounts by type and session.
@@ -522,20 +633,52 @@ export function ManageFeesScreen({
                   Fee type
                   <select
                     value={form.feeType}
-                    disabled={lockFeeType}
                     onChange={(event) =>
                       setForm((current) => ({
                         ...current,
                         feeType: event.target.value as FeeType,
-                        programId:
-                          event.target.value === 'SCHOOL' ? current.programId : '',
                       }))
                     }
-                    className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 disabled:bg-gray-50 disabled:text-gray-500"
+                    className={fieldClass}
                   >
                     {FEE_TYPE_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="block text-sm font-semibold text-gray-900">
+                  Program type
+                  <select
+                    value={form.programType}
+                    onChange={(event) => {
+                      const nextType = event.target.value;
+                      setForm((current) => {
+                        const choiceStillValid =
+                          current.programChoice === 'ALL' ||
+                          programChoices.some(
+                            (choice) =>
+                              choice.name === current.programChoice &&
+                              (nextType === 'ALL' ||
+                                choice.programTypes.some((type) =>
+                                  programTypesMatch(type, nextType)
+                                ))
+                          );
+                        return {
+                          ...current,
+                          programType: nextType,
+                          programChoice: choiceStillValid ? current.programChoice : 'ALL',
+                        };
+                      });
+                    }}
+                    className={fieldClass}
+                  >
+                    <option value="ALL">All types</option>
+                    {programTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
                       </option>
                     ))}
                   </select>
@@ -548,7 +691,7 @@ export function ManageFeesScreen({
                     onChange={(event) =>
                       setForm((current) => ({ ...current, session: event.target.value }))
                     }
-                    className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    className={fieldClass}
                   >
                     {sessionOptions.map((session) => (
                       <option key={session} value={session}>
@@ -558,28 +701,36 @@ export function ManageFeesScreen({
                   </select>
                 </label>
 
-                {form.feeType === 'SCHOOL' && (
-                  <label className="block text-sm font-semibold text-gray-900 sm:col-span-2">
-                    Programme
-                    <select
-                      required
-                      value={form.programId}
-                      onChange={(event) =>
-                        setForm((current) => ({ ...current, programId: event.target.value }))
-                      }
-                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
-                    >
-                      <option value="">Select programme</option>
-                      {programs.map((program) => (
-                        <option key={program.id} value={program.id}>
-                          {program.title} ({program.level})
+                <label className="block text-sm font-semibold text-gray-900 sm:col-span-2">
+                  Programme
+                  <select
+                    value={form.programChoice}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        programChoice: event.target.value,
+                      }))
+                    }
+                    className={fieldClass}
+                  >
+                    <option value="ALL">All Programs</option>
+                    {programChoices
+                      .filter(
+                        (choice) =>
+                          form.programType === 'ALL' ||
+                          choice.programTypes.some((type) =>
+                            programTypesMatch(type, form.programType)
+                          )
+                      )
+                      .map((choice) => (
+                        <option key={choice.name} value={choice.name}>
+                          {choice.name}
                         </option>
                       ))}
-                    </select>
-                  </label>
-                )}
+                  </select>
+                </label>
 
-                {form.feeType === 'OTHER' && (
+                {form.feeType === 'OTHER' ? (
                   <label className="block text-sm font-semibold text-gray-900 sm:col-span-2">
                     Fee label
                     <input
@@ -588,10 +739,10 @@ export function ManageFeesScreen({
                         setForm((current) => ({ ...current, label: event.target.value }))
                       }
                       placeholder="e.g. Hostel Fee"
-                      className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                      className={fieldClass}
                     />
                   </label>
-                )}
+                ) : null}
 
                 <label className="block text-sm font-semibold text-gray-900">
                   Amount (NGN)
@@ -605,7 +756,7 @@ export function ManageFeesScreen({
                       setForm((current) => ({ ...current, amount: event.target.value }))
                     }
                     placeholder="e.g. 26000"
-                    className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    className={fieldClass}
                   />
                 </label>
 
@@ -619,7 +770,7 @@ export function ManageFeesScreen({
                         isActive: event.target.value === 'ACTIVE',
                       }))
                     }
-                    className="mt-1 h-11 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    className={fieldClass}
                   >
                     <option value="ACTIVE">Active</option>
                     <option value="INACTIVE">Inactive</option>
@@ -635,13 +786,13 @@ export function ManageFeesScreen({
                     }
                     rows={3}
                     placeholder="Optional notes about this fee"
-                    className="mt-1 w-full resize-y rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
+                    className="mt-1 w-full resize-y rounded-lg border border-[#cfe8d8] bg-white px-3 py-2.5 text-sm outline-none placeholder:text-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
                   />
                 </label>
               </div>
             </div>
 
-            <div className="flex shrink-0 justify-end gap-2 border-t border-gray-100 px-6 py-4">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-[#e5f3ea] px-6 py-4">
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
@@ -660,7 +811,80 @@ export function ManageFeesScreen({
             </div>
           </form>
         </div>
-      )}
+      ) : null}
+
+      {deleteOpen && selected ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-gray-900">Delete fee?</h2>
+            <p className="mt-2 text-sm text-gray-500">
+              This will remove{' '}
+              <span className="font-medium text-gray-800">
+                {feeTypeLabel(selected.feeType)}
+                {selected.program ? ` for ${selected.program.title}` : ''}
+              </span>
+              . Students will no longer see this amount.
+            </p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setDeleteOpen(false);
+                  setSelected(null);
+                }}
+                className="h-10 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void deleteFee()}
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+              >
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {alertModal ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
+            <div className="flex items-start gap-4 px-6 pt-6">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-50">
+                <AlertCircle className="h-5 w-5 text-amber-600" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-bold text-gray-900">{alertModal.title}</h2>
+                <p className="mt-2 text-sm leading-relaxed text-gray-600">{alertModal.message}</p>
+                <p className="mt-3 text-xs text-gray-500">
+                  Change the fee type, degree type, programme, or session, then try again.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAlertModal(null)}
+                className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="mt-6 flex justify-end border-t border-gray-100 px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setAlertModal(null)}
+                className="h-10 rounded-lg bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

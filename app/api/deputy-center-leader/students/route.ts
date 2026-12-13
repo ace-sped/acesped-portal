@@ -118,6 +118,7 @@ export async function GET(request: NextRequest) {
                     applicationId: true,
                     matricNumber: true,
                     registrationNumber: true,
+                    password: true,
                     status: true,
                     personalInfo: {
                         select: {
@@ -158,7 +159,29 @@ export async function GET(request: NextRequest) {
             prisma.student.count({ where })
         ]);
 
-        const formattedStudents = students.map(student => ({
+        const studentIds = students.map((student) => student.id);
+        const issuedRows =
+            studentIds.length > 0
+                ? await prisma.$queryRaw<Array<{ id: string; issuedPassword: string | null }>>`
+                    SELECT id, "issuedPassword"
+                    FROM students
+                    WHERE id IN (${Prisma.join(
+                      studentIds.map((id) => Prisma.sql`${id}`)
+                    )})
+                  `
+                : [];
+        const issuedById = new Map(
+            issuedRows.map((row) => [row.id, row.issuedPassword?.trim() || ''])
+        );
+
+        const formattedStudents = students.map(student => {
+            const issued = issuedById.get(student.id) || '';
+            const stored = student.password || '';
+            const legacyPlain =
+                stored && !/^\$2[aby]\$/.test(stored) ? stored : '';
+            const displayPassword = issued || legacyPlain || null;
+
+            return {
             id: student.id,
             applicationId: student.applicationId || student.application?.id || null,
             isMigrated: Boolean(student.applicationId || student.application?.id),
@@ -171,8 +194,11 @@ export async function GET(request: NextRequest) {
             avatar: student.personalInfo?.avatar || student.application?.avatar || null,
             program: student.programmes[0]?.program.title || 'N/A',
             programType: student.application?.programType || student.programmes[0]?.program.level || 'N/A',
-            status: student.status
-        }));
+            status: student.status,
+            password: displayPassword,
+            hasPassword: Boolean(stored || issued),
+            };
+        });
 
         return NextResponse.json({
             success: true,
@@ -309,6 +335,14 @@ export async function PUT(request: NextRequest) {
                 where: { id },
                 data: studentUpdateData
             });
+
+            if (typeof password === 'string' && password.length > 0) {
+                await tx.$executeRaw`
+                    UPDATE students
+                    SET "issuedPassword" = ${password}
+                    WHERE id = ${id}
+                `;
+            }
 
             if (existingStudent.personalInfo?.id) {
                 await tx.studentPersonalInfo.update({

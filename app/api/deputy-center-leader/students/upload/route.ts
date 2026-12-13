@@ -126,6 +126,14 @@ export async function POST(request: NextRequest) {
                         },
                     });
 
+                    if (password) {
+                        await tx.$executeRaw`
+                            UPDATE students
+                            SET "issuedPassword" = ${password}
+                            WHERE id = ${student.id}
+                        `;
+                    }
+
                     await tx.studentPersonalInfo.create({
                         data: {
                             studentId: student.id,

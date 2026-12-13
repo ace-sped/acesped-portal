@@ -4,6 +4,7 @@ import {
   ensureDefaultAppFeatures,
   replaceFeatureModules,
   serializeFeature,
+  syncFeatureRoles,
   type ModuleInput,
 } from '@/lib/app-features';
 
@@ -54,14 +55,14 @@ async function buildUniqueRoute(name: string, preferredRoute?: string) {
 export async function GET() {
   try {
     let features = await prisma.appFeature.findMany({
-      include: { modules: true },
+      include: { modules: true, roleFeatures: { select: { roleId: true } } },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     });
 
     if (features.length === 0) {
       await ensureDefaultAppFeatures();
       features = await prisma.appFeature.findMany({
-        include: { modules: true },
+        include: { modules: true, roleFeatures: { select: { roleId: true } } },
         orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       });
     }
@@ -120,9 +121,17 @@ export async function POST(request: Request) {
     if (modules.length) {
       await replaceFeatureModules(prisma, created.id, modules);
     }
+
+    if (Array.isArray(body.roleIds)) {
+      await syncFeatureRoles(
+        created.id,
+        body.roleIds.map((id: unknown) => String(id))
+      );
+    }
+
     const feature = await prisma.appFeature.findUniqueOrThrow({
       where: { id: created.id },
-      include: { modules: true },
+      include: { modules: true, roleFeatures: { select: { roleId: true } } },
     });
 
     return NextResponse.json({

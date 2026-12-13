@@ -16,6 +16,7 @@ import {
   Lock,
 } from "lucide-react";
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface UserData {
   id: string;
   email: string;
@@ -229,7 +230,7 @@ export default function HeadOfInnovationProfilePage() {
     return (
       <RoleLayout rolePath="head-of-innovation" roleDisplayName="Head of Innovation" roleColor="indigo">
         <div className="flex min-h-screen items-center justify-center p-8">
-          <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+          <PageLoader />
         </div>
       </RoleLayout>
     );

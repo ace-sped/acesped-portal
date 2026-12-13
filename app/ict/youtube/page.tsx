@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react';
-import RoleLayout from '../../components/shared/RoleLayout';
+import IctLayout from '../components/IctLayout';
 import { 
   Youtube, Plus, Search, Edit, Trash2, Eye, 
   X, Check, AlertCircle, Filter, ExternalLink
@@ -291,7 +291,7 @@ export default function YouTubeManagement() {
   };
 
   return (
-    <RoleLayout rolePath="ict" roleDisplayName="ICT" roleColor="blue">
+    <IctLayout>
       <div className="p-8">
         {/* Header */}
         <div className="mb-8 flex items-center justify-between">
@@ -691,7 +691,7 @@ export default function YouTubeManagement() {
           </div>
         )}
       </div>
-    </RoleLayout>
+    </IctLayout>
   );
 }
 

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import RoleLayout from "../../components/shared/RoleLayout";
 import { ArrowRightLeft, Calendar, BookOpen, Loader2, CheckCircle, AlertCircle } from "lucide-react";
 
+import PageLoader from '@/app/components/shared/PageLoader';
 const ACADEMIC_SESSIONS = ["2025/2026", "2026/2027", "2027/2028"] as const;
 const SEMESTERS = ["First", "Second"] as const;
 
@@ -116,7 +117,7 @@ export default function ManageSessionPage() {
 
           {loading ? (
             <div className="p-12 flex items-center justify-center">
-              <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+              <PageLoader />
             </div>
           ) : (
             <div className="p-6 space-y-6">

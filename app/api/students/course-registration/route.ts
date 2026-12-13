@@ -63,7 +63,14 @@ export async function GET(request: NextRequest) {
         // 1. Find the student (including Application.programType)
         const student = await prisma.student.findFirst({
             where: { id: studentId },
-            select: { id: true, personalInfo: true, application: { select: { programType: true } } }
+            select: {
+                id: true,
+                matricNumber: true,
+                registrationNumber: true,
+                schoolFeePaid: true,
+                personalInfo: true,
+                application: { select: { programType: true } },
+            },
         });
 
         if (!student) {
@@ -139,27 +146,59 @@ export async function GET(request: NextRequest) {
         });
 
         // 5. Fetch registered courses for the active session
-        const registrations = await (prisma as any).studentCourseRegistration.findMany({
+        const registrations = await prisma.studentCourseRegistration.findMany({
             where: {
                 studentId: student.id,
-                session: activeSession
-            }
+                session: activeSession,
+            },
+            include: {
+                course: {
+                    select: {
+                        id: true,
+                        title: true,
+                        courseCode: true,
+                        creditHours: true,
+                        courseType: true,
+                        semester: true,
+                    },
+                },
+            },
+            orderBy: { createdAt: 'asc' },
         });
+
+        const currentTermRegs = registrations.filter(
+            (r) => !r.semester || r.semester.toLowerCase() === activeSemester.toLowerCase()
+        );
+
+        const studentName = student.personalInfo
+            ? [student.personalInfo.firstname, student.personalInfo.middlename, student.personalInfo.surname]
+                .filter(Boolean)
+                .join(' ')
+            : 'Student';
 
         return NextResponse.json({
             success: true,
             program: studentProgram.program,
-            // Send the application programType (raw) to the UI for display,
-            // and also send the normalized value (useful for debugging/consistency).
             programType: applicationProgramTypeRaw || normalizedProgramType,
             programTypeNormalized: normalizedProgramType,
+            modeOfStudy: studentProgram.modeOfStudy || studentProgram.program.studyMode || 'Full-time',
             session: activeSession,
             semester: activeSemester,
-            courses: courses,
-            registeredCourseIds: registrations.map((r: any) => r.courseId),
-            studentName: student.personalInfo
-                ? `${student.personalInfo.firstname} ${student.personalInfo.surname}`
-                : 'Student'
+            schoolFeePaid: Boolean(student.schoolFeePaid),
+            courses,
+            registeredCourseIds: currentTermRegs.map((r) => r.courseId),
+            registeredCourses: currentTermRegs.map((r) => ({
+                id: r.course.id,
+                title: r.course.title,
+                courseCode: r.course.courseCode,
+                creditHours: r.course.creditHours,
+                courseType: r.course.courseType,
+                semester: r.semester || r.course.semester,
+                status: r.status,
+            })),
+            registeredAt: currentTermRegs[0]?.createdAt ?? null,
+            studentName,
+            matricNumber: student.matricNumber || student.registrationNumber || null,
         });
 
     } catch (error: any) {
@@ -220,13 +259,24 @@ export async function POST(request: NextRequest) {
         // 1. Find the student
         const student = await prisma.student.findFirst({
             where: { id: studentId },
-            select: { id: true }
+            select: { id: true, schoolFeePaid: true }
         });
 
         if (!student) {
             return NextResponse.json(
                 { success: false, message: 'Student record not found' },
                 { status: 404 }
+            );
+        }
+
+        if (!student.schoolFeePaid) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    message: 'School fees must be paid and confirmed before course registration.',
+                    code: 'SCHOOL_FEE_REQUIRED',
+                },
+                { status: 403 }
             );
         }
 

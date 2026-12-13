@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation';
 import { 
   ArrowLeft, Check, Clock, Users, BookOpen, 
   Globe, Award, Calendar, FileText, Target,
-  Zap, Briefcase, GraduationCap, Loader2
+  Zap, Briefcase, GraduationCap
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { TbCurrencyNaira } from 'react-icons/tb';
 import Navbar from '@/app/components/navbar/page';
 import Footer from '@/app/components/footer/page';
@@ -1009,7 +1010,7 @@ export default function CourseDetailPage({
           <div className="page-shell w-full">
             <div className="max-w-4xl mx-auto text-center">
               <div className="flex flex-col items-center justify-center min-h-[30vh]">
-                <Loader2 className="h-12 w-12 text-white animate-spin mb-4" />
+                <PageLoader />
                 <p className="text-white/90 text-lg mb-2">Loading course...</p>
                 <p className="text-white/70 text-sm">Please wait while we fetch the course details</p>
               </div>

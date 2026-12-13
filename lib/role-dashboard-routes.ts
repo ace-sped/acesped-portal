@@ -1,0 +1,22 @@
+/** Client-safe role → dashboard path map (no Prisma / Node-only imports). */
+export const ROLE_DASHBOARD_ROUTES: Record<string, string> = {
+  SUPER_ADMIN: '/admin',
+  Center_Leader: '/center-leader',
+  Deputy_Center_Leader: '/deputy-center-leader',
+  Center_Secretary: '/center-secretary',
+  Academic_Program_Coordinator: '/academic-program-coordinator',
+  Applied_Research_Coordinator: '/applied-research-coordinator',
+  Head_of_Program: '/head-of-program',
+  Co_Head_of_Program: '/co-head-of-program',
+  Lecturer: '/lecturer',
+  PG_Rep: '/pg-rep',
+  Staff: '/staff',
+  Head_of_Finance: '/head-of-finance',
+  Industrial_Liaison_Officer: '/industrial-liaison-officer',
+  ICT: '/ict',
+  Monitoring_and_Evaluation_Officer: '/monitoring-and-evaluation-officer',
+  Data_Scientist: '/data-scientist',
+  Student: '/students',
+  Applicant: '/applicant',
+  Head_of_Innovation: '/head-of-innovation',
+};

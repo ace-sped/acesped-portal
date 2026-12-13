@@ -21,6 +21,14 @@ type AppFeature = {
   type: FeatureType;
   modules: ModuleNode[];
   status: FeatureStatus;
+  roleIds: string[];
+};
+
+type RoleOption = {
+  id: string;
+  role: string;
+  displayName: string;
+  kind: string;
 };
 
 const INITIAL_FEATURES: AppFeature[] = [
@@ -32,6 +40,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'administration',
@@ -41,6 +50,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Menu',
     modules: [{ name: 'Users' }, { name: 'Manage Team' }, { name: 'Lecturers' }],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'admissions',
@@ -50,15 +60,50 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Menu',
     modules: [{ name: 'Applicants' }, { name: 'IVET Applicants' }, { name: 'Admission Exercise' }],
     status: 'Active',
+    roleIds: [],
+  },
+  {
+    id: 'academics',
+    name: 'Academics',
+    description: 'Services, programmes, and courses managed from the admin portal.',
+    route: '/admin/services',
+    type: 'Menu',
+    modules: [
+      { name: 'Manage Services' },
+      { name: 'Manage Programs' },
+      { name: 'Manage Courses' },
+    ],
+    status: 'Active',
+    roleIds: [],
   },
   {
     id: 'app-features',
     name: 'App Features',
     description: 'Sidebar modules available in the admin portal.',
     route: '/admin/app-features',
-    type: 'Page',
-    modules: [],
+    type: 'Menu',
+    modules: [{ name: 'App Features' }, { name: 'App Roles' }],
     status: 'Active',
+    roleIds: [],
+  },
+  {
+    id: 'all-settings',
+    name: 'All Settings',
+    description: 'Publications, news, fees, hero, YouTube, and access code settings.',
+    route: '/admin/news',
+    type: 'Menu',
+    modules: [
+      { name: 'Profile' },
+      { name: 'Publications' },
+      { name: 'News Settings' },
+      { name: 'Fees Settings' },
+      { name: 'Hero Settings' },
+      { name: 'Auto email Responses' },
+      { name: 'YouTube Settings' },
+      { name: 'Access Codes' },
+    ],
+    status: 'Active',
+    roleIds: [],
   },
   {
     id: 'profile',
@@ -68,6 +113,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'services',
@@ -77,6 +123,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'courses',
@@ -86,6 +133,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'programs',
@@ -95,6 +143,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'news',
@@ -104,6 +153,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'youtube',
@@ -113,6 +163,27 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
+  },
+  {
+    id: 'hero',
+    name: 'Manage Hero',
+    description: 'Homepage hero slides and call-to-action content.',
+    route: '/admin/hero',
+    type: 'Page',
+    modules: [],
+    status: 'Active',
+    roleIds: [],
+  },
+  {
+    id: 'dlis',
+    name: 'DLIs',
+    description: 'Disbursement-linked indicators and related ICT records.',
+    route: '/admin/dlis',
+    type: 'Page',
+    modules: [],
+    status: 'Active',
+    roleIds: [],
   },
   {
     id: 'roles',
@@ -122,6 +193,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'email',
@@ -131,6 +203,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'access-codes',
@@ -140,6 +213,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'logs',
@@ -149,6 +223,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'settings',
@@ -158,6 +233,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'reports',
@@ -167,6 +243,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'share-docs',
@@ -176,6 +253,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
   {
     id: 'database',
@@ -185,6 +263,7 @@ const INITIAL_FEATURES: AppFeature[] = [
     type: 'Page',
     modules: [],
     status: 'Active',
+    roleIds: [],
   },
 ];
 
@@ -201,6 +280,7 @@ type FeatureForm = {
   type: FeatureType;
   modules: FormModule[];
   status: FeatureStatus;
+  roleIds: string[];
 };
 
 const EMPTY_FORM: FeatureForm = {
@@ -210,6 +290,7 @@ const EMPTY_FORM: FeatureForm = {
   type: 'Page',
   modules: [],
   status: 'Active',
+  roleIds: [],
 };
 
 const fieldClass =
@@ -329,6 +410,7 @@ function updateModuleTree(
 
 export function AppFeaturesScreen() {
   const [features, setFeatures] = useState<AppFeature[]>(INITIAL_FEATURES);
+  const [roles, setRoles] = useState<RoleOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [query, setQuery] = useState('');
@@ -339,13 +421,19 @@ export function AppFeaturesScreen() {
   const loadFeatures = async () => {
     try {
       setLoading(true);
-      const response = await fetch('/api/admin/app-features');
-      const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || 'Failed to load features');
+      const [featuresResponse, rolesResponse] = await Promise.all([
+        fetch('/api/admin/app-features'),
+        fetch('/api/admin/roles'),
+      ]);
+      const [featuresData, rolesData] = await Promise.all([
+        featuresResponse.json(),
+        rolesResponse.json(),
+      ]);
+      if (!featuresResponse.ok || !featuresData.success) {
+        throw new Error(featuresData.message || 'Failed to load features');
       }
       setFeatures(
-        (data.features || []).map((feature: AppFeature & { modules?: ModuleNode[] }) => ({
+        (featuresData.features || []).map((feature: AppFeature & { modules?: ModuleNode[] }) => ({
           id: feature.id,
           name: feature.name,
           description: feature.description || '',
@@ -353,8 +441,21 @@ export function AppFeaturesScreen() {
           type: isMenuType(feature.type) ? 'Menu' : 'Page',
           status: feature.status === 'Inactive' ? 'Inactive' : 'Active',
           modules: feature.modules || [],
+          roleIds: Array.isArray(feature.roleIds) ? feature.roleIds : [],
         }))
       );
+      if (rolesResponse.ok && rolesData.success) {
+        setRoles(
+          (rolesData.roles || []).map(
+            (role: { id: string; role: string; displayName?: string; name?: string; kind?: string }) => ({
+              id: role.id,
+              role: role.role,
+              displayName: role.displayName || role.name || role.role,
+              kind: role.kind || 'ADMIN',
+            })
+          )
+        );
+      }
     } catch (error) {
       console.error(error);
       toast.error(error instanceof Error ? error.message : 'Failed to load features');
@@ -412,8 +513,26 @@ export function AppFeaturesScreen() {
       type: feature.type,
       modules: toFormModules(feature.modules),
       status: feature.status,
+      roleIds: feature.roleIds || [],
     });
     setFormOpen(true);
+  };
+
+  const toggleRole = (roleId: string) => {
+    setForm((current) => ({
+      ...current,
+      roleIds: current.roleIds.includes(roleId)
+        ? current.roleIds.filter((id) => id !== roleId)
+        : [...current.roleIds, roleId],
+    }));
+  };
+
+  const toggleSelectAllRoles = () => {
+    setForm((current) => ({
+      ...current,
+      roleIds:
+        current.roleIds.length === roles.length ? [] : roles.map((role) => role.id),
+    }));
   };
 
   const handleFeatureNameChange = (value: string) => {
@@ -490,9 +609,17 @@ export function AppFeaturesScreen() {
     const name = form.name.trim();
     if (!name) return;
 
-    const route = editingId
-      ? form.route.trim()
-      : buildFeatureRoute(name, existingRoutes);
+    // Menu features don't expose a route in the UI; keep/auto-create one for storage.
+    const route =
+      form.type === 'Menu'
+        ? form.route.trim() ||
+          (editingId
+            ? features.find((feature) => feature.id === editingId)?.route ||
+              buildFeatureRoute(name, existingRoutes, form.route)
+            : buildFeatureRoute(name, existingRoutes))
+        : editingId
+          ? form.route.trim()
+          : buildFeatureRoute(name, existingRoutes);
 
     if (!route) return;
 
@@ -504,6 +631,7 @@ export function AppFeaturesScreen() {
       type: form.type,
       status: form.status,
       modules,
+      roleIds: form.roleIds,
     };
 
     try {
@@ -808,28 +936,34 @@ export function AppFeaturesScreen() {
                 />
               </label>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-semibold text-gray-900">
-                  Route
-                  <input
-                    required
-                    value={form.route}
-                    readOnly={!editingId}
-                    onChange={
-                      editingId
-                        ? (event) =>
-                            setForm((current) => ({ ...current, route: event.target.value }))
-                        : undefined
-                    }
-                    placeholder={editingId ? '/admin/inventory' : 'Auto-created from feature name'}
-                    className={`${fieldClass} font-mono ${!editingId ? 'bg-gray-50 text-gray-600' : ''}`}
-                  />
-                  {!editingId && (
-                    <span className="mt-1 block text-xs font-normal text-gray-500">
-                      Auto-created from the feature name to avoid duplicate routes
-                    </span>
-                  )}
-                </label>
+              <div
+                className={`grid grid-cols-1 gap-4 ${
+                  form.type === 'Page' ? 'sm:grid-cols-2' : ''
+                }`}
+              >
+                {form.type === 'Page' ? (
+                  <label className="block text-sm font-semibold text-gray-900">
+                    Route
+                    <input
+                      required
+                      value={form.route}
+                      readOnly={!editingId}
+                      onChange={
+                        editingId
+                          ? (event) =>
+                              setForm((current) => ({ ...current, route: event.target.value }))
+                          : undefined
+                      }
+                      placeholder={editingId ? '/admin/inventory' : 'Auto-created from feature name'}
+                      className={`${fieldClass} font-mono ${!editingId ? 'bg-gray-50 text-gray-600' : ''}`}
+                    />
+                    {!editingId && (
+                      <span className="mt-1 block text-xs font-normal text-gray-500">
+                        Auto-created from the feature name to avoid duplicate routes
+                      </span>
+                    )}
+                  </label>
+                ) : null}
                 <label className="block text-sm font-semibold text-gray-900">
                   Type
                   <select
@@ -891,6 +1025,66 @@ export function AppFeaturesScreen() {
                     modules.
                   </div>
                 )}
+              </div>
+
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold text-gray-900">Who can view</p>
+                  {roles.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={toggleSelectAllRoles}
+                      className="text-sm font-semibold text-emerald-600 hover:text-emerald-700"
+                    >
+                      {form.roleIds.length === roles.length ? 'Clear all' : 'Select all'}
+                    </button>
+                  ) : null}
+                </div>
+                <p className="mb-2 text-xs text-gray-500">
+                  Users with these roles see this feature in their dashboard sidebar.
+                </p>
+                <div className="max-h-52 space-y-1 overflow-y-auto rounded-xl border border-gray-200 bg-gray-50 p-2">
+                  {roles.length === 0 ? (
+                    <p className="px-2 py-4 text-center text-sm text-gray-500">
+                      No roles available yet. Create roles under App Roles first.
+                    </p>
+                  ) : (
+                    roles.map((role) => {
+                      const checked = form.roleIds.includes(role.id);
+                      return (
+                        <label
+                          key={role.id}
+                          className={`flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 ${
+                            checked ? 'bg-white' : 'hover:bg-white'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleRole(role.id)}
+                            className="h-4 w-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold text-gray-900">
+                              {role.displayName}
+                            </span>
+                            <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                              <span className="font-mono">{role.role}</span>
+                              <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-600">
+                                {role.kind}
+                              </span>
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+                {form.roleIds.length > 0 ? (
+                  <p className="mt-2 text-xs text-gray-500">
+                    {form.roleIds.length} role{form.roleIds.length === 1 ? '' : 's'} selected
+                  </p>
+                ) : null}
               </div>
 
               <label className="block text-sm font-semibold text-gray-900">

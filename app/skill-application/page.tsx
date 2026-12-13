@@ -7,6 +7,7 @@ import {
   Laptop, Wifi, Target, FileText, CheckCircle,
   ArrowRight, Loader2, X, Camera, Upload, Briefcase
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { useRouter } from 'next/navigation';
 import Navbar from '../components/navbar/page';
 import Footer from '../components/footer/page';
@@ -890,7 +891,7 @@ export default function SkillApplicationPage() {
 
                 {loadingServices ? (
                   <div className="flex items-center justify-center py-6">
-                    <Loader2 className="h-6 w-6 animate-spin text-green-600" />
+                    <PageLoader />
                     <span className="ml-2 text-gray-600 dark:text-gray-400">Loading services...</span>
                   </div>
                 ) : services.length === 0 ? (
@@ -966,7 +967,7 @@ export default function SkillApplicationPage() {
                 </label>
                 {loadingCourses ? (
                   <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin text-green-600" />
+                    <PageLoader />
                     <span className="ml-2 text-gray-600 dark:text-gray-400">Loading programs...</span>
                   </div>
                 ) : courses.length === 0 ? (

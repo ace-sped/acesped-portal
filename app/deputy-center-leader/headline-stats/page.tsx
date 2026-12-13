@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 type HeadlineStat = {
   id: string;
   key: string;
@@ -190,7 +191,7 @@ export default function HeadlineStatsPage() {
 
         {loading ? (
           <div className="flex min-h-[240px] items-center justify-center rounded-2xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
-            <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+            <PageLoader />
           </div>
         ) : (
           <form id="headline-stats-form" onSubmit={(event) => void handleSave(event)}>

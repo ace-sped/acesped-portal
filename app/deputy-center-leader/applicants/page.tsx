@@ -29,6 +29,7 @@ import {
   Loader2,
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface StudentInfo {
   id: string;
   matricNumber: string | null;
@@ -1567,7 +1568,7 @@ export default function DeputyCenterLeaderApplicantsPage() {
                 {loadingLetter || !letterData || !pdfObjectUrl ? (
                   <div className="flex h-[min(58vh,560px)] items-center justify-center rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900">
                     <div className="text-center">
-                      <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-emerald-600" />
+                      <PageLoader />
                       <p className="text-sm text-gray-500">Generating confirmation letter...</p>
                     </div>
                   </div>

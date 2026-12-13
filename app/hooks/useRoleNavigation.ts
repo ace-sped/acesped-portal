@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  ArrowRightLeft,
   BarChart2,
   BarChart3,
   Blocks,
@@ -12,6 +13,7 @@ import {
   FileText,
   Folder,
   GraduationCap,
+  Image as ImageIcon,
   Key,
   LayoutDashboard,
   LifeBuoy,
@@ -49,14 +51,19 @@ const ICON_BY_SLUG: Record<string, LucideIcon> = {
   administration: Shield,
   admissions: ClipboardList,
   'app-features': Blocks,
+  'all-settings': Settings,
+  academics: GraduationCap,
   profile: User,
+  publications: FileText,
+  hero: ImageIcon,
   services: BookOpen,
-  courses: BookOpen,
   programs: GraduationCap,
+  courses: BookOpen,
   'manage-fees': Wallet,
   news: Newspaper,
   'headline-stats': BarChart3,
   youtube: Youtube,
+  dlis: FileText,
   roles: Shield,
   email: Mail,
   'access-codes': Key,
@@ -73,13 +80,24 @@ const ICON_BY_NAME: Record<string, LucideIcon> = {
   Admissions: ClipboardList,
   'App Features': Blocks,
   'App Roles': Shield,
+  'All Settings': Settings,
+  Academics: GraduationCap,
+  Publications: FileText,
+  'News Settings': Newspaper,
+  'Fees Settings': Wallet,
+  'Hero Settings': ImageIcon,
+  'Auto email Responses': Mail,
+  'YouTube Settings': Youtube,
   Profile: User,
   'Manage Services': BookOpen,
+  'Manage Session': ArrowRightLeft,
   'Manage Courses': BookOpen,
   'Manage Programs': GraduationCap,
   'Manage News': Newspaper,
   'Headline Stats': BarChart3,
   'Manage Youtube': Youtube,
+  'Manage Hero': ImageIcon,
+  DLIs: FileText,
   'Manage Roles': Shield,
   'Manage Email Messages': Mail,
   'Access Codes': Key,
@@ -198,10 +216,12 @@ export function useRoleNavigation({
   const navigation = useMemo(() => {
     // Avoid flashing the full hardcoded fallback before DB features arrive.
     if (loading) return [];
-    if (!features || features.length === 0) return fallback;
+    // null = request failed / unauthenticated → offline fallback.
+    // [] = role has no checked features → empty nav (do not invent items).
+    if (features === null) return fallback;
     const items = featuresToNavItems(features);
     return flattenMenus ? flattenNavItems(items) : items;
   }, [features, fallback, flattenMenus, loading]);
 
-  return { navigation, loading, fromDatabase: Boolean(features && features.length > 0) };
+  return { navigation, loading, fromDatabase: features !== null };
 }

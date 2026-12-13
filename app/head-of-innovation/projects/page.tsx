@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import RoleLayout from '../../components/shared/RoleLayout';
 import { Plus, Search, Filter, Edit, Trash2, Folder, MoreVertical, X, Upload, Calendar, Image as ImageIcon, Video } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { compressVideo, type CompressProgress } from '@/lib/video-compress';
 
 // Updated Project interface with image
@@ -436,7 +437,7 @@ export default function HeadOfInnovationProjects() {
                                             </div>
                                         ) : uploading['video'] ? (
                                             <div className="flex flex-col items-center justify-center p-4 pointer-events-none">
-                                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-2"></div>
+                                                <PageLoader />
                                                 <span className="text-sm text-gray-500 dark:text-gray-400">Uploading to cloud…</span>
                                             </div>
                                         ) : newProject.video ? (

@@ -7,11 +7,11 @@ import {
     Activity,
     Search,
     Filter,
-    Loader2,
     BookOpen,
     User,
     Download
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from 'react-hot-toast';
 
 interface Result {
@@ -157,7 +157,7 @@ export default function ResultsPage() {
                                 {loading ? (
                                     <tr>
                                         <td colSpan={5} className="px-6 py-12 text-center">
-                                            <Loader2 className="h-8 w-8 animate-spin text-orange-600 mx-auto" />
+                                            <PageLoader />
                                             <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">Loading results...</p>
                                         </td>
                                     </tr>

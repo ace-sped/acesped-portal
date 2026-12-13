@@ -164,36 +164,41 @@ export default function DeputyCenterLeaderDashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {/* Role Distribution */}
-          <div className="lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+          <div className="min-w-0 overflow-hidden lg:col-span-2 bg-white dark:bg-gray-800 rounded-xl shadow-lg p-4 sm:p-6">
+            <div className="mb-6 flex items-center justify-between gap-3">
+              <h2 className="min-w-0 truncate text-lg font-bold text-gray-900 sm:text-xl dark:text-white">
                 Role Distribution
               </h2>
-              <PieChart className="h-5 w-5 text-gray-400" />
+              <PieChart className="h-5 w-5 shrink-0 text-gray-400" />
             </div>
-            <div className="space-y-4">
-              {roleDistribution.map((item, index) => {
-                const total = stats.totalUsers || 1;
-                const percentage = ((item.count / total) * 100).toFixed(1);
-                return (
-                  <div key={index}>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        {item.role}
-                      </span>
-                      <span className="text-sm text-gray-600 dark:text-gray-400">
-                        {item.count} ({percentage}%)
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                      <div
-                        className={`${item.color} h-2 rounded-full transition-all duration-500`}
-                        style={{ width: `${percentage}%` }}
-                      ></div>
-                    </div>
-                  </div>
+            <div className="min-w-0 space-y-4">
+              {(() => {
+                const maxCount = Math.max(
+                  ...roleDistribution.map((item) => item.count || 0),
+                  1
                 );
-              })}
+                return roleDistribution.map((item, index) => {
+                  const share = Math.min(100, ((item.count || 0) / maxCount) * 100);
+                  return (
+                    <div key={index} className="min-w-0">
+                      <div className="mb-2 flex items-center justify-between gap-3">
+                        <span className="min-w-0 truncate text-sm font-medium text-gray-700 dark:text-gray-300">
+                          {item.role}
+                        </span>
+                        <span className="shrink-0 text-sm text-gray-600 dark:text-gray-400">
+                          {(item.count || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                        <div
+                          className={`${item.color} h-2 max-w-full rounded-full transition-all duration-500`}
+                          style={{ width: `${share}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </div>
 

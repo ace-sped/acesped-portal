@@ -4,10 +4,10 @@
 import React, { useState, useEffect } from 'react';
 import RoleLayout from '../../components/shared/RoleLayout';
 import {
-    Users, Search, Filter, GraduationCap, Mail, Phone,
-    Loader2, CheckCircle
+    Users, Search, Filter, GraduationCap, Mail, Phone, CheckCircle
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface Supervisee {
     id: string;
     fullName: string;
@@ -80,7 +80,7 @@ export default function LecturerSupervision() {
 
                     {loading ? (
                         <div className="flex justify-center py-12">
-                            <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+                            <PageLoader />
                         </div>
                     ) : filteredStudents.length === 0 ? (
                         <div className="text-center py-12">

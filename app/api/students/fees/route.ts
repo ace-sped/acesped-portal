@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { jwtVerify } from 'jose';
 import { prisma } from '@/lib/prisma';
 import type { FeeType } from '@prisma/client';
+import {
+  normalizeFeeProgramChoice,
+  normalizeFeeProgramType,
+  programTypesMatch,
+} from '@/lib/program-fee-type';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
@@ -35,6 +40,35 @@ function preferSessionFees<T extends { session: string }>(fees: T[], session: st
   return fees.filter((fee) => fee.session === 'ALL');
 }
 
+function preferProgramTypeFees<T extends { programType: string }>(
+  fees: T[],
+  programType: string | null
+) {
+  const studentType = normalizeFeeProgramType(programType);
+  if (studentType !== 'ALL') {
+    const exact = fees.filter((fee) => programTypesMatch(fee.programType, studentType));
+    if (exact.length > 0) return exact;
+  }
+  return fees.filter((fee) => normalizeFeeProgramType(fee.programType) === 'ALL');
+}
+
+function preferProgramChoiceFees<
+  T extends { programChoice?: string | null; programId?: string | null },
+>(fees: T[], programChoice: string | null, programId: string | null) {
+  const choice = normalizeFeeProgramChoice(programChoice);
+  if (choice !== 'ALL') {
+    const exactChoice = fees.filter(
+      (fee) => normalizeFeeProgramChoice(fee.programChoice) === choice
+    );
+    if (exactChoice.length > 0) return exactChoice;
+  }
+  if (programId) {
+    const exactProgram = fees.filter((fee) => fee.programId === programId);
+    if (exactProgram.length > 0) return exactProgram;
+  }
+  return fees.filter((fee) => normalizeFeeProgramChoice(fee.programChoice) === 'ALL');
+}
+
 export async function GET(request: NextRequest) {
   try {
     const studentId = await getAuthenticatedStudentId(request);
@@ -63,6 +97,8 @@ export async function GET(request: NextRequest) {
             acceptancePaymentReference: true,
             acceptancePaymentProof: true,
             admissionSession: true,
+            programType: true,
+            programChoice: true,
           },
         },
         personalInfo: {
@@ -111,32 +147,18 @@ export async function GET(request: NextRequest) {
       activeProgramme?.admissionSession ||
       student.application?.admissionSession ||
       null;
-
-    if (feeType === 'SCHOOL' && !activeProgramme?.programId) {
-      return NextResponse.json({
-        success: true,
-        feeType,
-        admissionSession,
-        programme: null,
-        fees: [],
-        totals: {
-          amount: 0,
-          pending: 0,
-          paid: 0,
-          paidAmount: 0,
-          pendingAmount: 0,
-        },
-        message: 'No programme assigned to this student yet',
-      });
-    }
+    const studentProgramType = normalizeFeeProgramType(
+      student.application?.programType || activeProgramme?.program.level || 'ALL'
+    );
+    const studentProgramChoice = normalizeFeeProgramChoice(
+      student.application?.programChoice || activeProgramme?.program.title || 'ALL'
+    );
+    const studentProgramId = activeProgramme?.programId || null;
 
     const fees = await prisma.programFee.findMany({
       where: {
         feeType,
         isActive: true,
-        ...(feeType === 'SCHOOL'
-          ? { programId: activeProgramme!.programId }
-          : { programId: null }),
         session: {
           in: admissionSession ? [admissionSession, 'ALL'] : ['ALL'],
         },
@@ -154,7 +176,13 @@ export async function GET(request: NextRequest) {
       orderBy: [{ session: 'asc' }, { amount: 'asc' }],
     });
 
-    const selectedFees = preferSessionFees(fees, admissionSession);
+    const typeMatched = preferProgramTypeFees(fees, studentProgramType);
+    const choiceMatched = preferProgramChoiceFees(
+      typeMatched,
+      studentProgramChoice,
+      studentProgramId
+    );
+    const selectedFees = preferSessionFees(choiceMatched, admissionSession);
 
     const schoolEvidencePath =
       student.schoolPaymentProof || student.documents[0]?.filePath || null;
@@ -220,8 +248,20 @@ export async function GET(request: NextRequest) {
             level: activeProgramme.program.level,
             slug: activeProgramme.program.slug,
             admissionSession: activeProgramme.admissionSession,
+            programType: student.application?.programType?.trim() || null,
+            programChoice: student.application?.programChoice?.trim() || null,
           }
-        : null,
+        : student.application
+          ? {
+              id: studentProgramId,
+              title: studentProgramChoice !== 'ALL' ? studentProgramChoice : '',
+              level: studentProgramType !== 'ALL' ? studentProgramType : '',
+              slug: '',
+              admissionSession: student.application.admissionSession,
+              programType: student.application.programType?.trim() || null,
+              programChoice: student.application.programChoice?.trim() || null,
+            }
+          : null,
       paymentLinks:
         feeType === 'ACCEPTANCE' || feeType === 'SCHOOL'
           ? {

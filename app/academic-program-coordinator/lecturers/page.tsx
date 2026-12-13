@@ -7,10 +7,10 @@ import {
     User,
     BookOpen,
     Mail,
-    Loader2,
     Filter
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface Course {
     id: string;
     title: string;
@@ -120,7 +120,7 @@ export default function LecturersPage() {
                 {/* Lecturers Grid */}
                 {loading ? (
                     <div className="flex justify-center items-center py-20">
-                        <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+                        <PageLoader />
                     </div>
                 ) : filteredLecturers.length === 0 ? (
                     <div className="text-center py-20 bg-white dark:bg-gray-800 rounded-xl shadow">

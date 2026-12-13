@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import RoleLayout from '../../components/shared/RoleLayout';
+import IctLayout from '../components/IctLayout';
 import { Plus, X, Upload, Pencil, Trash2, ExternalLink, Download } from 'lucide-react';
 import { dliTypeConfig } from '@/lib/dli-milestones';
 import type { DocType, MilestoneDocument } from '@/lib/dli-milestones';
@@ -218,11 +218,7 @@ export default function ICTDLIsPage() {
   };
 
   return (
-    <RoleLayout
-      rolePath="ict"
-      roleDisplayName="ICT Officer"
-      roleColor="indigo"
-    >
+    <IctLayout>
       <div>
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -627,7 +623,7 @@ export default function ICTDLIsPage() {
           )}
         </div>
       </div>
-    </RoleLayout>
+    </IctLayout>
   );
 }
 

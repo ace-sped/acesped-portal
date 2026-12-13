@@ -8,6 +8,7 @@ import {
     BookOpen, UserPlus, FileCheck, CheckCircle,
     X, Loader2, GraduationCap, ChevronDown, Plus, Trash2, AlertCircle
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from 'react-hot-toast';
 
 interface Student {
@@ -473,7 +474,7 @@ export default function StudentsPage() {
                             <div className="p-6 flex-1 overflow-y-auto">
                                 {loadingCourses ? (
                                     <div className="flex justify-center items-center py-12">
-                                        <Loader2 className="h-8 w-8 text-blue-600 animate-spin" />
+                                        <PageLoader />
                                     </div>
                                 ) : studentCourses.length === 0 ? (
                                     <div className="text-center py-12">

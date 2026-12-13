@@ -9,8 +9,9 @@ import Footer from '../../../components/footer/page';
 import { 
   ArrowLeft, Mail, Phone, Linkedin, Twitter, 
   GraduationCap, Award, Briefcase, BookOpen,
-  Building, User, MapPin, Calendar, FileText, Loader2
+  Building, User, MapPin, Calendar, FileText
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 
 interface TeamMember {
   id: string;
@@ -81,11 +82,7 @@ export default function TeamDetailPage() {
       <>
         <Navbar />
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center">
-          <div className="text-center">
-            <Loader2 className="h-16 w-16 text-green-600 mx-auto mb-4 animate-spin" />
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-2">Loading...</h1>
-            <p className="text-gray-600 dark:text-gray-400">Fetching team member details</p>
-          </div>
+          <PageLoader size="lg" label="Fetching team member details" />
         </div>
         <Footer />
       </>

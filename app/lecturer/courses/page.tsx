@@ -8,6 +8,7 @@ import {
     BookOpen, Users, Upload, FileText, Download, Mail,
     MoreVertical, FileCheck, Search, Loader2
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from 'react-hot-toast';
 
 interface Course {
@@ -110,7 +111,7 @@ export default function LecturerCourses() {
 
                 {loading ? (
                     <div className="flex justify-center py-12">
-                        <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+                        <PageLoader />
                     </div>
                 ) : filteredCourses.length === 0 ? (
                     <div className="text-center py-12 bg-white dark:bg-gray-800 rounded-xl shadow-sm">

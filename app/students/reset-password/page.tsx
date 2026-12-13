@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, Eye, EyeOff, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 function ResetPasswordForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -206,7 +207,7 @@ export default function StudentResetPasswordPage() {
     return (
         <Suspense fallback={
             <div className="min-h-screen bg-gradient-to-br from-green-900 to-emerald-900 flex items-center justify-center p-4">
-                <Loader2 className="h-10 w-10 text-white animate-spin" />
+                <PageLoader />
             </div>
         }>
             <ResetPasswordForm />

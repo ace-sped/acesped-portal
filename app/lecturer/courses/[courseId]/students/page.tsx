@@ -4,8 +4,9 @@
 import React, { useState, useEffect } from 'react';
 import RoleLayout from '../../../../components/shared/RoleLayout';
 import {
-    Users, Search, Mail, Loader2, ArrowLeft, Download
+    Users, Search, Mail, ArrowLeft, Download
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 
@@ -107,7 +108,7 @@ export default function CourseStudents() {
 
                     {loading ? (
                         <div className="flex justify-center py-12">
-                            <Loader2 className="h-8 w-8 animate-spin text-green-600" />
+                            <PageLoader />
                         </div>
                     ) : filteredStudents.length === 0 ? (
                         <div className="text-center py-12">

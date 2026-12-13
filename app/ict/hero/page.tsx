@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import RoleLayout from "../../components/shared/RoleLayout";
+import IctLayout from "../components/IctLayout";
 import { Image as ImageIcon, Plus, Edit, Trash2, X, Check, AlertCircle, Upload } from "lucide-react";
 
 type HeroTextAlign = "left" | "center" | "right";
@@ -238,7 +238,7 @@ export default function HeroManagementPage() {
   };
 
   return (
-    <RoleLayout rolePath="ict" roleDisplayName="ICT" roleColor="blue">
+    <IctLayout>
       <div className="p-8">
         <div className="mb-8 flex items-center justify-between">
           <div>
@@ -546,6 +546,6 @@ export default function HeroManagementPage() {
           </div>
         )}
       </div>
-    </RoleLayout>
+    </IctLayout>
   );
 }

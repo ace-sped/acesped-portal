@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../components/AdminLayout';
 import { FileText, Search, Check, X } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from 'react-hot-toast';
 
 /** Minimum total score required to allow approving an applicant. */
@@ -189,7 +190,7 @@ export default function AdmissionExerciseAdmin() {
                 <div className="flex-1 min-h-0 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
                     {loading ? (
                         <div className="p-12 text-center">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto mb-4"></div>
+                            <PageLoader />
                             <p className="text-gray-500">Loading exercises...</p>
                         </div>
                     ) : filteredExercises.length === 0 ? (

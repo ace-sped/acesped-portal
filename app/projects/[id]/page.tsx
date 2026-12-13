@@ -8,6 +8,7 @@ import Navbar from '../../components/navbar/page';
 import Footer from '../../components/footer/page';
 import { Calendar, Users, Clock, ArrowLeft, Video, Play, Maximize2 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface Project {
   id: string;
   title: string;
@@ -157,7 +158,7 @@ export default function ProjectDetailPage() {
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col">
         <Navbar />
         <div className="flex-1 flex items-center justify-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+          <PageLoader />
         </div>
         <Footer />
       </div>

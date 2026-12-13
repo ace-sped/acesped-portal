@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+function parseCreditHours(value: unknown): number | null {
+  if (value == null || value === '') return null;
+  const n = parseInt(String(value), 10);
+  return Number.isFinite(n) ? n : null;
+}
+
 // GET single course by ID
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // TODO: Add authentication check for Center_Leader role
-
     const { id } = await params;
     const course = await prisma.course.findUnique({
       where: { id },
@@ -49,29 +53,22 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // TODO: Add authentication check for Center_Leader role
-
     const { id } = await params;
     const body = await request.json();
     const {
       title,
       slug,
       programId,
-      level,
-      duration,
-      studyMode,
-      fee,
-      brochure,
       overview,
-      objectives,
-      curriculum,
-      requirements,
-      careerPaths,
       isActive,
       displayOrder,
+      courseCode,
+      courseType,
+      programType,
+      semester,
+      creditHours,
     } = body;
 
-    // Check if course exists
     const existingCourse = await prisma.course.findUnique({
       where: { id },
     });
@@ -83,12 +80,12 @@ export async function PUT(
       );
     }
 
-    // Slug must be unique within the target program
     const targetProgramId = programId || existingCourse.programId;
-    const nextSlug = slug || existingCourse.slug;
+    const nextSlug = slug ? String(slug).trim().toLowerCase() : existingCourse.slug;
+
     if (
-      nextSlug &&
-      (nextSlug !== existingCourse.slug || targetProgramId !== existingCourse.programId)
+      nextSlug !== existingCourse.slug ||
+      targetProgramId !== existingCourse.programId
     ) {
       const slugExists = await prisma.course.findFirst({
         where: {
@@ -106,7 +103,6 @@ export async function PUT(
       }
     }
 
-    // If programId is being changed, verify new program exists
     if (programId && programId !== existingCourse.programId) {
       const program = await prisma.program.findUnique({
         where: { id: programId },
@@ -120,25 +116,35 @@ export async function PUT(
       }
     }
 
-    // Update course
     const course = await prisma.course.update({
       where: { id },
       data: {
-        ...(title && { title }),
-        ...(slug && { slug }),
-        ...(programId && { programId }),
-        ...(level && { level }),
-        ...(duration !== undefined && { duration: duration || null }),
-        ...(studyMode !== undefined && { studyMode: studyMode || null }),
-        ...(fee !== undefined && { fee: fee || null }),
-        ...(brochure !== undefined && { brochure: brochure || null }),
-        ...(overview && { overview }),
-        ...(objectives !== undefined && { objectives }),
-        ...(curriculum !== undefined && { curriculum }),
-        ...(requirements !== undefined && { requirements }),
-        ...(careerPaths !== undefined && { careerPaths }),
-        ...(isActive !== undefined && { isActive }),
-        ...(displayOrder !== undefined && { displayOrder: typeof displayOrder === 'number' ? displayOrder : parseInt(displayOrder) || 0 }),
+        ...(title !== undefined && { title: String(title).trim() }),
+        ...(slug !== undefined && { slug: nextSlug }),
+        ...(programId !== undefined && { programId }),
+        ...(overview !== undefined && { overview: String(overview).trim() }),
+        ...(isActive !== undefined && { isActive: Boolean(isActive) }),
+        ...(displayOrder !== undefined && {
+          displayOrder:
+            typeof displayOrder === 'number'
+              ? displayOrder
+              : parseInt(String(displayOrder), 10) || 0,
+        }),
+        ...(courseCode !== undefined && {
+          courseCode: courseCode ? String(courseCode).trim() : null,
+        }),
+        ...(courseType !== undefined && {
+          courseType: courseType ? String(courseType).trim() : null,
+        }),
+        ...(programType !== undefined && {
+          programType: programType ? String(programType).trim() : null,
+        }),
+        ...(semester !== undefined && {
+          semester: semester ? String(semester).trim() : null,
+        }),
+        ...(creditHours !== undefined && {
+          creditHours: parseCreditHours(creditHours),
+        }),
       },
       include: {
         program: {
@@ -151,20 +157,18 @@ export async function PUT(
       },
     });
 
-
-
     return NextResponse.json({
       success: true,
       course,
       message: 'Course updated successfully',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error updating course:', error);
     return NextResponse.json(
       {
         success: false,
         message: 'Failed to update course',
-        error: error.message || 'Unknown error'
+        error: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 }
     );
@@ -173,12 +177,10 @@ export async function PUT(
 
 // DELETE course
 export async function DELETE(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    // TODO: Add authentication check for Center_Leader role
-
     const { id } = await params;
     const course = await prisma.course.findUnique({
       where: { id },
@@ -191,29 +193,23 @@ export async function DELETE(
       );
     }
 
-    const programId = course.programId;
-
-    // Delete course
     await prisma.course.delete({
       where: { id },
     });
-
-
 
     return NextResponse.json({
       success: true,
       message: 'Course deleted successfully',
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Error deleting course:', error);
     return NextResponse.json(
       {
         success: false,
         message: 'Failed to delete course',
-        error: error.message || 'Unknown error'
+        error: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 }
     );
   }
 }
-

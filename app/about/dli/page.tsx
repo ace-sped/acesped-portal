@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Navbar from '../../components/navbar/page';
 import Footer from '../../components/footer/page';
-import { Loader2, FileQuestion, ChevronRight, LogOut } from 'lucide-react';
+import { FileQuestion, ChevronRight, LogOut } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { dliTypeConfig } from '@/lib/dli-milestones';
 import type { DocType } from '@/lib/dli-milestones';
 import type { MilestoneDocument } from '@/lib/dli-milestones';
@@ -88,7 +89,7 @@ export default function DLIPage() {
       <>
         <Navbar />
         <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex flex-col items-center justify-center">
-          <Loader2 className="h-12 w-12 animate-spin text-green-600 mb-4" />
+          <PageLoader />
           <p className="text-gray-500 dark:text-gray-400">Checking access...</p>
         </div>
       </>
@@ -146,7 +147,7 @@ export default function DLIPage() {
           <div className="page-shell">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-16 text-gray-500 dark:text-gray-400">
-                <Loader2 className="h-12 w-12 animate-spin mb-4 text-green-600" />
+                <PageLoader />
                 <p>Loading milestone documents...</p>
               </div>
             ) : error ? (

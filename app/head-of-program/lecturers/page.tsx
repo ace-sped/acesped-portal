@@ -15,6 +15,7 @@ import {
     Trash2,
     CheckCircle
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import { toast } from 'react-hot-toast';
 
 interface Course {
@@ -262,7 +263,7 @@ export default function LecturersPage() {
                 {/* Lecturers Grid */}
                 {loading ? (
                     <div className="flex justify-center items-center py-20">
-                        <Loader2 className="h-8 w-8 animate-spin text-orange-600" />
+                        <PageLoader />
                     </div>
                 ) : filteredLecturers.length === 0 ? (
                     <div className="text-center py-20 bg-white dark:bg-gray-800 rounded-xl shadow">
@@ -381,7 +382,7 @@ export default function LecturersPage() {
                             <div className="p-6 overflow-y-auto flex-1">
                                 {loadingAudit ? (
                                     <div className="flex justify-center py-12">
-                                        <Loader2 className="h-8 w-8 animate-spin text-orange-600" />
+                                        <PageLoader />
                                     </div>
                                 ) : (
                                     <div className="space-y-6">

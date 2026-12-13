@@ -11,9 +11,10 @@ import { getFriendlyErrorMessage } from '@/lib/friendly-error';
 import { 
   Users, Mail, Phone, Linkedin, Twitter, 
   GraduationCap, Award, Briefcase, BookOpen,
-  Search, Filter, ChevronDown, User, Building, Loader2
+  Search, Filter, ChevronDown, User, Building
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface TeamMember {
   id: string;
   name: string;
@@ -299,7 +300,7 @@ export default function OurTeamPage() {
           <div className="page-shell">
             {loading ? (
               <div className="flex flex-col items-center justify-center py-16">
-                <Loader2 className="h-12 w-12 text-green-600 animate-spin mb-4" />
+                <PageLoader />
                 <p className="text-lg text-gray-600 dark:text-gray-400">
                   Loading team members...
                 </p>

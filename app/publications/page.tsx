@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import Navbar from '../components/navbar/page';
 import Footer from '../components/footer/page';
+import PageLoader from '@/app/components/shared/PageLoader';
 import {
   BookOpen,
   Calendar,
@@ -26,7 +27,7 @@ import {
   type ContentType,
   type Publication,
   formatAuthorNames,
-} from '@/lib/publications';
+} from '@/lib/publications-shared';
 
 const PAGE_SIZE = 10;
 
@@ -152,9 +153,9 @@ function PublicationsPageContent() {
     setTimeout(() => setCiteMessage(null), 2500);
   };
 
-  return (
+    return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col">
-      <Navbar />
+            <Navbar />
 
       <div className="border-b border-slate-200/80 bg-white/80 dark:border-slate-800 dark:bg-slate-900/80">
         <div className="page-shell py-3">
@@ -167,7 +168,7 @@ function PublicationsPageContent() {
             <span className="font-medium text-slate-700 dark:text-slate-300">Publications</span>
           </nav>
         </div>
-      </div>
+                </div>
 
       <main className="flex-grow page-shell py-8 sm:py-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between mb-6">
@@ -175,10 +176,10 @@ function PublicationsPageContent() {
             <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-1">
               <BookOpen className="h-3.5 w-3.5" />
               Research Repository
-            </div>
+                    </div>
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
               Publications Archive
-            </h1>
+                    </h1>
             <p className="text-sm text-slate-500 mt-1">
               Showing {filtered.length} research publication
               {filtered.length === 1 ? '' : 's'} from ACE-SPED.
@@ -269,19 +270,19 @@ function PublicationsPageContent() {
                     Clear
                   </button>
                 )}
-              </div>
+            </div>
 
               <form className="space-y-2" onSubmit={handleSearch}>
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-                  <input
-                    type="text"
-                    value={searchTerm}
+                            <input
+                                type="text"
+                                value={searchTerm}
                     onChange={(event) => setSearchTerm(event.target.value)}
                     placeholder="Search title, author, DOI..."
                     className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
+                            />
+                        </div>
                 <button
                   type="submit"
                   className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm"
@@ -334,9 +335,9 @@ function PublicationsPageContent() {
                         {type}
                       </label>
                     ))}
-                  </div>
+                                </div>
                 )}
-              </div>
+                        </div>
 
               <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button
@@ -360,9 +361,9 @@ function PublicationsPageContent() {
                       <input type="radio" name="center" defaultChecked className="accent-emerald-600" />
                       ACE-SPED
                     </label>
-                  </div>
+                                </div>
                 )}
-              </div>
+                </div>
 
               <div className="border-t border-slate-100 dark:border-slate-800 pt-4">
                 <button
@@ -413,10 +414,10 @@ function PublicationsPageContent() {
                         <span>{item}</span>
                       </label>
                     ))}
-                  </div>
+                </div>
                 )}
-              </div>
-            </div>
+                                        </div>
+                                    </div>
           </aside>
 
           <section className="flex-1 min-w-0 w-full space-y-6">
@@ -433,22 +434,22 @@ function PublicationsPageContent() {
                           <span
                             className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md border ${TYPE_BADGE[pub.type]}`}
                           >
-                            {pub.type}
-                          </span>
+                                                {pub.type}
+                                            </span>
                           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            {pub.year}
-                          </span>
+                                                {pub.year}
+                                            </span>
                         </div>
                         <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded">
                           <Globe className="w-3 h-3" />
                           {pub.center}
-                        </span>
-                      </div>
+                                            </span>
+                                        </div>
 
                       <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors mb-2">
                         <Link href={`/publications/${pub.slug}`}>{pub.title}</Link>
-                      </h3>
+                                        </h3>
 
                       <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mb-3 flex flex-wrap items-center gap-x-1 gap-y-0.5">
                         <span className="text-slate-400 font-normal">Authors:</span>
@@ -460,7 +461,7 @@ function PublicationsPageContent() {
                             {index < pub.authors.length - 1 ? <span>,</span> : null}
                           </React.Fragment>
                         ))}
-                      </div>
+                                        </div>
 
                       {(pub.journal || pub.doi) && (
                         <div className="flex flex-wrap items-center gap-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
@@ -472,8 +473,8 @@ function PublicationsPageContent() {
                       )}
 
                       <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 mb-4 leading-relaxed">
-                        {pub.abstract}
-                      </p>
+                                            {pub.abstract}
+                                        </p>
                     </div>
 
                     <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 text-xs">
@@ -498,30 +499,30 @@ function PublicationsPageContent() {
                           </a>
                         ) : null}
                       </div>
-                      <Link
+                                            <Link
                         href={`/publications/${pub.slug}`}
                         className="font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-                      >
+                                            >
                         View Full →
-                      </Link>
-                    </div>
+                                            </Link>
+                                        </div>
                   </article>
                 ))}
-              </div>
+                            </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
                 <Search className="mx-auto mb-3 h-8 w-8 text-slate-400" />
                 <h3 className="text-lg font-semibold text-slate-900 dark:text-white">No publications found</h3>
                 <p className="mt-1 text-sm text-slate-500">Try adjusting your search or filters.</p>
-                <button
+                            <button
                   type="button"
                   onClick={clearFilters}
                   className="mt-4 text-sm font-semibold text-emerald-600 hover:text-emerald-700"
-                >
-                  Clear all filters
-                </button>
-              </div>
-            )}
+                            >
+                                Clear all filters
+                            </button>
+                        </div>
+                    )}
 
             {filtered.length > PAGE_SIZE && (
               <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2 pt-2">
@@ -560,8 +561,8 @@ function PublicationsPageContent() {
               </nav>
             )}
           </section>
-        </div>
-      </main>
+                </div>
+            </main>
 
       {citeMessage && (
         <div className="fixed bottom-6 left-1/2 z-50 max-w-lg -translate-x-1/2 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
@@ -569,7 +570,7 @@ function PublicationsPageContent() {
         </div>
       )}
 
-      <Footer />
+            <Footer />
     </div>
   );
 }
@@ -578,12 +579,12 @@ export default function PublicationsPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-          <div className="text-sm font-semibold text-slate-700">Loading publications...</div>
+        <div className="flex min-h-screen items-center justify-center bg-slate-50">
+          <PageLoader label="Loading publications…" />
         </div>
       }
     >
       <PublicationsPageContent />
     </Suspense>
-  );
+    );
 }

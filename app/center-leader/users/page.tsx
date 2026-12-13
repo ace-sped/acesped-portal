@@ -563,17 +563,6 @@ export default function UserManagement() {
                 )}
               </div>
 
-              <button
-                onClick={() => {
-                  resetForm();
-                  setShowCreatePassword(false);
-                  setShowCreateModal(true);
-                }}
-                className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add User
-              </button>
             </div>
           </div>
         </div>
@@ -596,21 +585,18 @@ export default function UserManagement() {
                   <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">
                     Joined
                   </th>
-                  <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">
-                    Actions
-                  </th>
                 </tr>
               </thead>
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={5} className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    <td colSpan={4} className="text-center py-8 text-gray-500 dark:text-gray-400">
                       Loading...
                     </td>
                   </tr>
                 ) : filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="text-center py-8 text-gray-500 dark:text-gray-400">
+                    <td colSpan={4} className="text-center py-8 text-gray-500 dark:text-gray-400">
                       No users found
                     </td>
                   </tr>
@@ -653,22 +639,6 @@ export default function UserManagement() {
                       </td>
                       <td className="py-4 px-6 text-sm text-gray-600 dark:text-gray-400">
                         {new Date(user.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="py-4 px-6">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => openEditModal(user)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => openDeleteModal(user)}
-                            className="p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
                       </td>
                     </tr>
                   ))

@@ -7,6 +7,7 @@ import {
     Search, BookOpen, Plus, Trash2, User, Loader2, X, Users, ChevronDown
 } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 interface Lecturer {
     id: string;
     firstname: string;
@@ -329,7 +330,7 @@ export default function CoursesPage() {
                 <div className="space-y-4">
                     {loading ? (
                         <div className="flex justify-center p-12">
-                            <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+                            <PageLoader />
                         </div>
                     ) : filteredCourses.length === 0 ? (
                         <div className="bg-white dark:bg-gray-800 p-12 text-center rounded-xl shadow-sm">

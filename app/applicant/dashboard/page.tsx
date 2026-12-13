@@ -14,6 +14,7 @@ import {
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
+import PageLoader from '@/app/components/shared/PageLoader';
 import jsPDF from 'jspdf';
 import { hasPaidApplicationFee } from '@/lib/application-fee';
 import { getFriendlyErrorMessage } from '@/lib/friendly-error';
@@ -462,7 +463,7 @@ export default function ApplicantDashboardPage() {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-950 via-emerald-900 to-green-800 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-white">
-          <Loader2 className="h-8 w-8 animate-spin" />
+          <PageLoader />
           <p className="text-sm text-green-100">Loading your dashboard...</p>
         </div>
       </div>

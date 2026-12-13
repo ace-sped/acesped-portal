@@ -25,6 +25,71 @@ export async function GET(request: NextRequest) {
   }
 }
 
+function slugifyKey(value: string) {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const label = String(body?.label || '').trim();
+    const value = String(body?.value || '').trim();
+    const keyInput = String(body?.key || '').trim();
+    const key = slugifyKey(keyInput || label);
+
+    if (!label || !value || !key) {
+      return NextResponse.json(
+        { success: false, message: 'Label, value, and key are required' },
+        { status: 400 }
+      );
+    }
+
+    await ensureHeadlineStats();
+
+    const existing = await prisma.headlineStat.findUnique({ where: { key } });
+    if (existing) {
+      return NextResponse.json(
+        { success: false, message: 'A statistic with this key already exists' },
+        { status: 400 }
+      );
+    }
+
+    const maxOrder = await prisma.headlineStat.aggregate({
+      _max: { displayOrder: true },
+    });
+
+    const created = await prisma.headlineStat.create({
+      data: {
+        key,
+        label,
+        value,
+        displayOrder: (maxOrder._max.displayOrder ?? -1) + 1,
+        isActive: body?.isActive === undefined ? true : Boolean(body.isActive),
+      },
+    });
+
+    const stats = await prisma.headlineStat.findMany({
+      orderBy: [{ displayOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+
+    return NextResponse.json({ success: true, stat: created, stats });
+  } catch (error) {
+    console.error('Error creating headline stat:', error);
+    return NextResponse.json(
+      {
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to create headline stat',
+      },
+      { status: 500 }
+    );
+  }
+}
+
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();

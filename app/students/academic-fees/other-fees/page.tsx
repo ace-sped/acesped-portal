@@ -1,12 +1,13 @@
-"use client";
+'use client';
 
-import { AcademicFeesPage } from "../page";
+import { StudentFeesPage } from '../../components/StudentFeesPage';
 
 export default function OtherFeesPage() {
   return (
-    <AcademicFeesPage
+    <StudentFeesPage
       title="Other Fees"
-      description="View other fees, payment history and generate receipts."
+      description="View other programme-related fees."
+      feeType="OTHER"
     />
   );
 }

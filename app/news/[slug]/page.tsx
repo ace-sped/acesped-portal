@@ -7,8 +7,9 @@ import Navbar from '@/app/components/navbar/page';
 import Footer from '@/app/components/footer/page';
 import LoadErrorModal from '@/app/components/LoadErrorModal';
 import { getFriendlyErrorMessage } from '@/lib/friendly-error';
-import { Calendar, ArrowRight, User, Loader2 } from 'lucide-react';
+import { Calendar, ArrowRight, User } from 'lucide-react';
 
+import PageLoader from '@/app/components/shared/PageLoader';
 const defaultNewsImages = ['/images/news/1.jpg', '/images/news/2.jpg', '/images/news/3.jpg'];
 
 interface NewsItem {
@@ -144,7 +145,7 @@ export default function NewsDetailPage({
 function NewsDetailLoading() {
   return (
     <div className="flex flex-col items-center justify-center py-32">
-      <Loader2 className="h-12 w-12 text-green-600 animate-spin mb-4" />
+      <PageLoader />
       <p className="text-gray-500 dark:text-gray-400">Loading article...</p>
     </div>
   );

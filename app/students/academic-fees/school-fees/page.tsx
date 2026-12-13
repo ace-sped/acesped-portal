@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import { AcademicFeesPage } from "../page";
+import { StudentFeesPage } from '../../components/StudentFeesPage';
 
 export default function SchoolFeesPage() {
   return (
-    <AcademicFeesPage
+    <StudentFeesPage
       title="School Fees"
-      description="View your school fee breakdown, payment history and generate receipts."
+      description="View and pay your school fees."
       feeType="SCHOOL"
     />
   );
