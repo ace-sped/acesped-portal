@@ -39,6 +39,7 @@ async function sendResendEmail(params: {
   subject: string;
   html: string;
   logLabel: string;
+  replyTo?: string;
   attachments?: EmailAttachment[];
 }) {
   const resend = getResend();
@@ -51,6 +52,7 @@ async function sendResendEmail(params: {
     to: params.to,
     subject: params.subject,
     html: params.html,
+    ...(params.replyTo ? { replyTo: params.replyTo } : {}),
     ...(params.attachments?.length ? { attachments: params.attachments } : {}),
   });
 
@@ -422,5 +424,75 @@ export async function sendStudentPasswordResetEmail(params: StudentPasswordReset
     subject: 'Password Reset Request - ACE-SPED Student Portal',
     html,
     logLabel: 'Student password reset email',
+  });
+}
+
+const CONTACT_INBOX = 'info@acespedunn.edu.ng';
+
+interface ContactFormEmailParams {
+  name: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export async function sendContactFormEmail(params: ContactFormEmailParams) {
+  if (!getResend()) {
+    throw new Error('RESEND_API_KEY is not set');
+  }
+
+  const safeName = escapeHtml(params.name.trim());
+  const safeEmail = escapeHtml(params.email.trim());
+  const safePhone = params.phone?.trim() ? escapeHtml(params.phone.trim()) : 'Not provided';
+  const safeSubject = escapeHtml(params.subject.trim());
+  const safeMessage = escapeHtml(params.message.trim()).replace(/\n/g, '<br/>');
+
+  const html = `
+    <div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; color: #142034;">
+      <h2 style="margin: 0 0 16px; color: #013d0c;">New Contact Form Message</h2>
+      <p style="margin: 0 0 12px;">A visitor submitted a message on the ACE-SPED contact page.</p>
+      <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+        <tr>
+          <td style="padding: 8px 0; font-weight: 600; width: 120px; vertical-align: top;">Name</td>
+          <td style="padding: 8px 0;">${safeName}</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px 0; font-weight: 600; vertical-align: top;">Email</td>
+          <td style="padding: 8px 0;"><a href="mailto:${safeEmail}">${safeEmail}</a></td>
+        </tr>
+        <tr>
+          <td style="padding: 8px 0; font-weight: 600; vertical-align: top;">Phone</td>
+          <td style="padding: 8px 0;">${safePhone}</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px 0; font-weight: 600; vertical-align: top;">Subject</td>
+          <td style="padding: 8px 0;">${safeSubject}</td>
+        </tr>
+      </table>
+      <div style="margin-top: 8px; padding: 16px; background: #f4f6f5; border-left: 3px solid rgb(3,158,29);">
+        <p style="margin: 0 0 8px; font-weight: 600;">Message</p>
+        <p style="margin: 0;">${safeMessage}</p>
+      </div>
+      <p style="margin: 24px 0 0; color: #666; font-size: 12px;">Reply directly to this email to respond to the sender.</p>
+    </div>
+  `;
+
+  await sendResendEmail({
+    from: getEmailFrom(),
+    to: CONTACT_INBOX,
+    replyTo: params.email.trim(),
+    subject: `Contact Form: ${params.subject.trim()} — ${params.name.trim()}`,
+    html,
+    logLabel: 'Contact form email',
   });
 }

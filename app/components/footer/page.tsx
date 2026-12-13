@@ -13,6 +13,7 @@ export default function Footer() {
     { name: 'Programs', href: '#programs' },
     { name: 'Admissions', href: '#admissions' },
     { name: 'Research', href: '/research' },
+    { name: 'Contact Us', href: '/contact' },
     { name: 'Campus Life', href: '#campus' },
     { name: 'Alumni', href: '#alumni' },
   ];

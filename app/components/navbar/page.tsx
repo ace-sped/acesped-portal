@@ -169,6 +169,7 @@ export default function Navbar() {
     { name: 'Ace-SPED Laboratories', href: '/about/laboratories', onClick: () => router.push('/about/laboratories') },
     { name: 'DLIs', href: '/about/dli', onClick: () => router.push('/about/dli') },
     { name: 'Our Team', href: '/about/team', onClick: () => router.push('/about/team') },
+    { name: 'Contact Us', href: '/contact', onClick: () => router.push('/contact') },
   ];
 
   const applicationDropdown = [

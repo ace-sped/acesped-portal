@@ -32,11 +32,22 @@ export default function ContactPage() {
     setLoading(true);
     setStatus({ type: null, message: '' });
 
-    // Simulate form submission
-    setTimeout(() => {
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Failed to send message');
+      }
+
       setStatus({
         type: 'success',
-        message: 'Thank you for contacting us! We will get back to you soon.',
+        message: data.message || 'Thank you for contacting us! We will get back to you soon.',
       });
       setFormData({
         name: '',
@@ -45,8 +56,17 @@ export default function ContactPage() {
         subject: '',
         message: '',
       });
+    } catch (error) {
+      setStatus({
+        type: 'error',
+        message:
+          error instanceof Error
+            ? error.message
+            : 'Failed to send your message. Please try again or email info@acespedunn.edu.ng.',
+      });
+    } finally {
       setLoading(false);
-    }, 1500);
+    }
   };
 
   const contactInfo = [

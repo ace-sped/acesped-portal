@@ -1,16 +1,26 @@
-'use client'
+'use client';
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Navbar from '../components/navbar/page';
 import Footer from '../components/footer/page';
-import { 
-  Microscope, Lightbulb, Award, TrendingUp, BookOpen, 
-  Users, Target, Zap, Globe, FileText, Calendar, 
-  ArrowRight, GraduationCap, Briefcase, Star, CheckCircle
+import {
+  Microscope,
+  Lightbulb,
+  Award,
+  Users,
+  Target,
+  Zap,
+  Globe,
+  FileText,
+  ArrowRight,
+  GraduationCap,
+  Briefcase,
+  CheckCircle,
+  Mail,
 } from 'lucide-react';
-import Image4 from '@/public/images/lab.jpg';
+import labImage from '@/public/images/lab.jpg';
 
 const STAT_ICON_BY_KEY: Record<string, typeof Microscope> = {
   'students-enrolled': GraduationCap,
@@ -53,35 +63,30 @@ export default function ResearchPage() {
       description: 'Advanced research in power generation, transmission, and distribution systems',
       focus: ['Smart Grid Technologies', 'Power System Stability', 'Renewable Energy Integration', 'Grid Modernization'],
       icon: Zap,
-      color: 'from-green-500 to-emerald-500',
     },
     {
       name: 'Renewable Energy Systems',
       description: 'Innovation in solar, wind, hydro, and emerging renewable energy technologies',
       focus: ['Solar Photovoltaics', 'Wind Energy Systems', 'Biomass Energy', 'Energy Storage'],
       icon: Lightbulb,
-      color: 'from-blue-500 to-cyan-500',
     },
     {
       name: 'Energy Resources Assessment',
       description: 'Comprehensive analysis and forecasting of energy resources and consumption',
       focus: ['Energy Modeling', 'Resource Mapping', 'Demand Forecasting', 'Policy Analysis'],
       icon: Target,
-      color: 'from-purple-500 to-pink-500',
     },
     {
       name: 'Sustainable Energy Materials',
       description: 'Development of advanced materials for energy conversion and storage',
       focus: ['Battery Technologies', 'Fuel Cells', 'Solar Cell Materials', 'Nanomaterials'],
       icon: Microscope,
-      color: 'from-orange-500 to-red-500',
     },
     {
       name: 'Energy Policy & Management',
       description: 'Research in energy economics, policy formulation, and strategic management',
       focus: ['Energy Economics', 'Regulatory Frameworks', 'Strategic Planning', 'Sustainability'],
       icon: Briefcase,
-      color: 'from-indigo-500 to-blue-500',
     },
   ];
 
@@ -177,7 +182,7 @@ export default function ResearchPage() {
     {
       key: 'resource-persons',
       metric: '105+',
-      label: 'Number of Resource Persons',
+      label: 'Resource Persons',
       icon: Users,
     },
     {
@@ -205,52 +210,66 @@ export default function ResearchPage() {
       : fallbackAchievements;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-[#f6f8f6]">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[32vh] h-auto py-10 sm:min-h-[40vh] sm:h-[40vh] sm:py-4 flex flex-col justify-center items-center py-4">
+      {/* Hero */}
+      <section className="relative isolate min-h-[42vh] overflow-hidden text-white sm:min-h-[48vh]">
+        <Image
+          src={labImage}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#012a08]/92 via-[rgb(3,158,29)]/78 to-[#013d0c]/90" />
         <div
-          className="pointer-events-none absolute inset-0 overflow-hidden"
           aria-hidden
-        >
-          <div className="absolute -top-20 -left-24 h-64 w-64 rounded-full bg-emerald-400/15 blur-3xl mix-blend-screen animate-blob motion-reduce:animate-none" />
-          <div className="absolute top-1/2 -right-16 h-56 w-56 -translate-y-1/2 rounded-full bg-teal-400/20 blur-3xl mix-blend-screen animate-blob animation-delay-2000 motion-reduce:animate-none" />
-          <div className="absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-green-300/10 blur-3xl mix-blend-screen animate-blob animation-delay-4000 motion-reduce:animate-none" />
-        </div>
-        <div className="page-shell relative z-10 w-full">
-          <div className="max-w-3xl mx-auto text-center px-1">
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold mb-2 sm:mb-3 leading-tight animate-in fade-in slide-in-from-bottom-5 duration-700 motion-reduce:animate-none motion-reduce:opacity-100 motion-reduce:translate-y-0">
+          className="pointer-events-none absolute inset-0 opacity-[0.1]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)',
+            backgroundSize: '40px 40px',
+          }}
+        />
+        <div className="page-shell relative z-10 flex min-h-[42vh] flex-col justify-center py-14 sm:min-h-[48vh] sm:py-16">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
+              ACE-SPED Research
+            </p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
               Research & Innovation
             </h1>
-            <p className="text-sm sm:text-base md:text-lg text-white/90 leading-snug mb-2 sm:mb-3 animate-in fade-in slide-in-from-bottom-4 duration-700 delay-150 motion-reduce:animate-none motion-reduce:delay-0 motion-reduce:opacity-100 motion-reduce:translate-y-0">
-              Advancing sustainable power and energy development through cutting-edge research
-            </p>
-            <p className="text-xs sm:text-sm md:text-base text-white/80 max-w-2xl mx-auto leading-relaxed line-clamp-4 sm:line-clamp-none animate-in fade-in slide-in-from-bottom-3 duration-700 delay-300 motion-reduce:animate-none motion-reduce:delay-0 motion-reduce:opacity-100 motion-reduce:translate-y-0">
-              ACE-SPED is at the forefront of scientific discovery and technological innovation, 
-              conducting groundbreaking research that addresses real-world energy challenges and 
-              shapes the future of sustainable development.
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+              Advancing sustainable power and energy development through applied research that
+              addresses real-world energy challenges.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Research Achievements */}
-      <section className="py-16 bg-white dark:bg-gray-800">
-        <div className="page-shell">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {achievements.map((achievement, index) => {
+      {/* Stats — single compact row */}
+      <section className="border-b border-black/[0.06] bg-white">
+        <div className="page-shell py-5 sm:py-6">
+          <div className="grid grid-cols-4 gap-2 sm:gap-4">
+            {achievements.map((achievement) => {
               const Icon = achievement.icon;
               return (
-                <div key={index} className="text-center">
-                  <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full mb-4">
-                    <Icon className="h-8 w-8 text-white" />
-                  </div>
-                  <div className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-2">
-                    {achievement.metric}
-                  </div>
-                  <div className="text-gray-600 dark:text-gray-400">
-                    {achievement.label}
+                <div
+                  key={achievement.key}
+                  className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:gap-3 sm:text-left"
+                >
+                  <span className="mb-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[rgb(3,158,29)]/10 text-[rgb(3,158,29)] sm:mb-0 sm:h-9 sm:w-9">
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-base font-bold tracking-tight text-[#142034] sm:text-xl md:text-2xl">
+                      {achievement.metric}
+                    </div>
+                    <div className="mt-0.5 line-clamp-2 text-[10px] leading-tight text-black/50 sm:text-xs">
+                      {achievement.label}
+                    </div>
                   </div>
                 </div>
               );
@@ -260,173 +279,177 @@ export default function ResearchPage() {
       </section>
 
       {/* Research Centers */}
-      <section className="py-20 bg-gray-50 dark:bg-gray-950">
+      <section className="py-14 sm:py-16">
         <div className="page-shell">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+          <div className="mb-8 max-w-2xl sm:mb-10">
+            <h2 className="text-2xl font-bold tracking-tight text-[#142034] sm:text-3xl">
               Research Centers
             </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              Our specialized research centers focus on key areas of sustainable energy development
+            <p className="mt-2 text-sm text-black/55 sm:text-base">
+              Specialized groups focused on key areas of sustainable energy development.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {researchCenters.map((center, index) => {
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {researchCenters.map((center) => {
               const Icon = center.icon;
               return (
-                <div
-                  key={index}
-                  className="bg-white dark:bg-gray-800 rounded-2xl p-8 hover:shadow-2xl transition-all duration-300 hover:-translate-y-2"
+                <article
+                  key={center.name}
+                  className="border border-black/[0.07] bg-white p-5 transition hover:border-[rgb(3,158,29)]/30 hover:shadow-[0_10px_30px_-16px_rgba(3,158,29,0.35)] sm:p-6"
                 >
-                  <div className={`inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br ${center.color} rounded-xl mb-6`}>
-                    <Icon className="h-8 w-8 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">
-                    {center.name}
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400 mb-6 leading-relaxed">
-                    {center.description}
-                  </p>
-                  <div className="space-y-2">
-                    <p className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">
-                      Research Focus:
-                    </p>
-                    {center.focus.map((item, idx) => (
-                      <div key={idx} className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                        <CheckCircle className="h-4 w-4 text-green-600 mr-2 flex-shrink-0" />
+                  <span className="inline-flex h-10 w-10 items-center justify-center bg-[rgb(3,158,29)] text-white">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-4 text-lg font-semibold text-[#142034]">{center.name}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-black/55">{center.description}</p>
+                  <ul className="mt-4 space-y-1.5 border-t border-black/[0.06] pt-4">
+                    {center.focus.map((item) => (
+                      <li key={item} className="flex items-start gap-2 text-sm text-black/60">
+                        <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[rgb(3,158,29)]" />
                         <span>{item}</span>
-                      </div>
+                      </li>
                     ))}
-                  </div>
-                </div>
+                  </ul>
+                </article>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* Research Projects */}
-      <section className="py-20 bg-white dark:bg-gray-900">
+      {/* Projects */}
+      <section className="border-y border-black/[0.06] bg-white py-14 sm:py-16">
         <div className="page-shell">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+          <div className="mb-8 max-w-2xl sm:mb-10">
+            <h2 className="text-2xl font-bold tracking-tight text-[#142034] sm:text-3xl">
               Active Research Projects
             </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              Explore our ongoing and completed research initiatives
+            <p className="mt-2 text-sm text-black/55 sm:text-base">
+              Ongoing and completed initiatives across the centre.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {researchProjects.map((project, index) => (
-              <div
-                key={index}
-                className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-xl p-6 border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all"
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {researchProjects.map((project) => (
+              <article
+                key={project.title}
+                className="flex flex-col border border-black/[0.07] bg-[#f8faf8] p-5 transition hover:border-[rgb(3,158,29)]/25 sm:p-5"
               >
-                <div className="flex items-center justify-between mb-4">
-                  <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    project.status === 'Ongoing' 
-                      ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-                      : 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400'
-                  }`}>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <span
+                    className={`text-[11px] font-semibold uppercase tracking-wide ${
+                      project.status === 'Ongoing'
+                        ? 'text-[rgb(3,158,29)]'
+                        : 'text-black/45'
+                    }`}
+                  >
                     {project.status}
                   </span>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {project.duration}
-                  </span>
+                  <span className="text-xs text-black/40">{project.duration}</span>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-3">
+                <h3 className="text-base font-semibold leading-snug text-[#142034]">
                   {project.title}
                 </h3>
-                <p className="text-gray-600 dark:text-gray-400 mb-4 leading-relaxed">
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-black/55">
                   {project.description}
                 </p>
-                <div className="flex items-center justify-between pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                    <Users className="h-4 w-4 mr-2" />
-                    <span>{project.researchers} Researchers</span>
-                  </div>
-                  <div className="text-sm font-semibold text-green-600 dark:text-green-400">
-                    {project.funding}
-                  </div>
+                <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-black/50">
+                    <Users className="h-3.5 w-3.5" />
+                    {project.researchers} researchers
+                  </span>
+                  <span className="font-semibold text-[rgb(3,158,29)]">{project.funding}</span>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
       {/* Publications */}
-      <section className="py-20 bg-gray-50 dark:bg-gray-950">
+      <section className="py-14 sm:py-16">
         <div className="page-shell">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
-              Recent Publications
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-              Our research contributions to the global scientific community
-            </p>
+          <div className="mb-8 flex flex-col gap-4 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-2xl">
+              <h2 className="text-2xl font-bold tracking-tight text-[#142034] sm:text-3xl">
+                Recent Publications
+              </h2>
+              <p className="mt-2 text-sm text-black/55 sm:text-base">
+                Contributions to the global scientific community.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => router.push('/publications/research-categories')}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[rgb(3,158,29)] transition hover:text-[rgb(2,140,25)]"
+            >
+              View all
+              <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {publications.map((publication, index) => (
-              <div
-                key={index}
-                className="bg-white dark:bg-gray-800 rounded-xl p-6 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-all"
+          <div className="divide-y divide-black/[0.07] border-y border-black/[0.07] bg-white">
+            {publications.map((publication) => (
+              <article
+                key={publication.title}
+                className="flex flex-col gap-2 px-4 py-4 transition hover:bg-[rgb(3,158,29)]/[0.03] sm:flex-row sm:items-start sm:justify-between sm:gap-8 sm:px-6 sm:py-5"
               >
-                <div className="flex items-start justify-between mb-3">
-                  <span className="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-400 rounded-full text-xs font-semibold">
-                    {publication.type}
-                  </span>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">
-                    {publication.year}
-                  </span>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="font-medium text-[rgb(3,158,29)]">{publication.type}</span>
+                    <span className="text-black/25">·</span>
+                    <span className="text-black/40">{publication.year}</span>
+                  </div>
+                  <h3 className="text-base font-semibold leading-snug text-[#142034]">
+                    {publication.title}
+                  </h3>
+                  <p className="mt-1 text-sm text-black/50">{publication.authors}</p>
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">
-                  {publication.title}
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                  {publication.authors}
-                </p>
-                <p className="text-sm text-gray-500 dark:text-gray-500 italic">
+                <p className="shrink-0 text-sm italic text-black/40 sm:max-w-[240px] sm:text-right">
                   {publication.journal}
                 </p>
-              </div>
+              </article>
             ))}
-          </div>
-
-          <div className="text-center mt-12">
-            <button className="px-8 py-4 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-xl font-semibold hover:shadow-xl hover:scale-105 transition-all flex items-center mx-auto">
-              View All Publications
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </button>
           </div>
         </div>
       </section>
 
-      {/* Research Opportunities */}
-      <section className="py-20 bg-white dark:bg-gray-900">
+      {/* CTA */}
+      <section className="pb-16 sm:pb-20">
         <div className="page-shell">
-          <div className="bg-gradient-to-br from-green-900 to-emerald-900 rounded-3xl p-12 text-white">
-            <div className="max-w-3xl mx-auto text-center">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-6">
+          <div className="relative overflow-hidden bg-gradient-to-br from-[#012a08] via-[rgb(3,158,29)] to-[#013d0c] px-6 py-10 text-white sm:px-10 sm:py-12">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 opacity-[0.12]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)',
+                backgroundSize: '32px 32px',
+              }}
+            />
+            <div className="relative z-10 mx-auto max-w-2xl text-center">
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
                 Join Our Research Team
               </h2>
-              <p className="text-xl text-white/90 mb-8 leading-relaxed">
-                Are you passionate about sustainable energy research? Explore opportunities to 
-                collaborate with our world-class researchers and contribute to groundbreaking discoveries.
+              <p className="mt-3 text-sm leading-relaxed text-white/80 sm:text-base">
+                Collaborate with ACE-SPED researchers and contribute to sustainable energy discovery.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
                 <button
-                  onClick={() => router.push('/application')}
-                  className="px-8 py-4 bg-white text-green-900 rounded-xl font-semibold hover:shadow-xl hover:scale-105 transition-all flex items-center justify-center"
+                  type="button"
+                  onClick={() => router.push('/contact')}
+                  className="inline-flex items-center justify-center gap-2 bg-white px-6 py-3 text-sm font-semibold text-[#013d0c] transition hover:bg-white/90"
                 >
-                  <GraduationCap className="h-5 w-5 mr-2" />
-                  Apply for Research Program
+                  <Mail className="h-4 w-4" />
+                  Contact Us
                 </button>
-                <button className="px-8 py-4 bg-white/10 backdrop-blur-sm text-white border-2 border-white/30 rounded-xl font-semibold hover:bg-white/20 transition-all flex items-center justify-center">
-                  <FileText className="h-5 w-5 mr-2" />
+                <button
+                  type="button"
+                  onClick={() => router.push('/publications/research-categories')}
+                  className="inline-flex items-center justify-center gap-2 border border-white/35 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/15"
+                >
+                  <FileText className="h-4 w-4" />
                   View Research Opportunities
                 </button>
               </div>
@@ -439,4 +462,3 @@ export default function ResearchPage() {
     </div>
   );
 }
-
