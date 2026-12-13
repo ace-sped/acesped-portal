@@ -139,7 +139,21 @@ export async function DELETE(
       );
     }
 
-    // Delete service
+    const linkedProgrammes = await prisma.program.count({
+      where: { serviceId: id },
+    });
+    if (linkedProgrammes > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `This service has ${linkedProgrammes} linked programme${
+            linkedProgrammes === 1 ? '' : 's'
+          }. Reassign them before deleting.`,
+        },
+        { status: 409 }
+      );
+    }
+
     await prisma.service.delete({
       where: { id },
     });

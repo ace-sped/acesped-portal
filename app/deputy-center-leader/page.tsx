@@ -2,16 +2,22 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   Users, UserCheck, Activity,
-  Settings, FileText, TrendingUp, AlertCircle, CheckCircle,
-  Clock, BarChart3, PieChart, ArrowUpRight, ArrowDownRight, Database
+  FileText, AlertCircle, CheckCircle,
+  PieChart, Database, GraduationCap
 } from 'lucide-react';
 import DeputyCenterLeaderLayout from './components/DeputyCenterLeaderLayout';
+import { getShareDocsSeenAt, markShareDocsSeen } from '@/lib/share-docs-seen';
 
 export default function DeputyCenterLeaderDashboard() {
   const [stats, setStats] = useState({
     totalUsers: 0,
+    totalStudents: 0,
+    totalLecturers: 0,
+    sharedDocuments: 0,
+    newSharedDocuments: 0,
     activeUsers: 0,
     lecturers: 0,
     students: 0,
@@ -41,10 +47,12 @@ export default function DeputyCenterLeaderDashboard() {
 
   const fetchDashboardStats = async () => {
     try {
-      const response = await fetch('/api/deputy-center-leader/stats');
+      const seen = getShareDocsSeenAt();
+      const query = seen ? `?docsSince=${encodeURIComponent(seen)}` : '';
+      const response = await fetch(`/api/deputy-center-leader/stats${query}`);
       const data = await response.json();
       if (data.success) {
-        setStats(data.stats);
+        setStats((prev) => ({ ...prev, ...data.stats }));
       }
     } catch (error) {
       console.error('Error fetching stats:', error);
@@ -81,32 +89,29 @@ export default function DeputyCenterLeaderDashboard() {
       value: stats.totalUsers,
       icon: Users,
       color: 'from-blue-500 to-blue-600',
-      change: '+12%',
-      isPositive: true,
+      href: '/deputy-center-leader/users',
     },
     {
-      title: 'Active Users',
-      value: stats.activeUsers,
+      title: 'Total Students',
+      value: stats.totalStudents || stats.students,
+      icon: GraduationCap,
+      color: 'from-emerald-500 to-emerald-600',
+      href: '/deputy-center-leader/all-students',
+    },
+    {
+      title: 'Total Lecturers',
+      value: stats.totalLecturers || stats.lecturers,
       icon: UserCheck,
-      color: 'from-green-500 to-green-600',
-      change: '+8%',
-      isPositive: true,
-    },
-    {
-      title: 'Students',
-      value: stats.students,
-      icon: Users,
       color: 'from-purple-500 to-purple-600',
-      change: '+15%',
-      isPositive: true,
+      href: '/deputy-center-leader/lecturers',
     },
     {
-      title: 'Recent Activity',
-      value: stats.recentActivity,
-      icon: Activity,
+      title: 'Shared Documents',
+      value: stats.sharedDocuments,
+      icon: FileText,
       color: 'from-orange-500 to-orange-600',
-      change: '+24%',
-      isPositive: true,
+      href: '/deputy-center-leader/share-docs',
+      badge: stats.newSharedDocuments,
     },
   ];
 
@@ -132,32 +137,43 @@ export default function DeputyCenterLeaderDashboard() {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {statCards.map((stat, index) => {
+          {statCards.map((stat) => {
             const Icon = stat.icon;
-            return (
-              <div
-                key={index}
-                className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow"
-              >
+            const Card = (
+              <div className="relative bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 hover:shadow-xl transition-shadow h-full">
                 <div className="flex items-center justify-between mb-4">
-                  <div className={`p-3 bg-gradient-to-br ${stat.color} rounded-lg`}>
+                  <div className={`relative p-3 bg-gradient-to-br ${stat.color} rounded-lg`}>
                     <Icon className="h-6 w-6 text-white" />
+                    {stat.badge ? (
+                      <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                        {stat.badge > 99 ? '99+' : stat.badge}
+                      </span>
+                    ) : null}
                   </div>
-                  <div className={`flex items-center text-sm font-medium ${stat.isPositive ? 'text-green-600' : 'text-red-600'
-                    }`}>
-                    {stat.change}
-                    {stat.isPositive ? (
-                      <ArrowUpRight className="h-4 w-4 ml-1" />
-                    ) : (
-                      <ArrowDownRight className="h-4 w-4 ml-1" />
-                    )}
-                  </div>
+                  {stat.badge ? (
+                    <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600">
+                      {stat.badge} new
+                    </span>
+                  ) : null}
                 </div>
                 <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">
-                  {stat.value.toLocaleString()}
+                  {(stat.value || 0).toLocaleString()}
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400">{stat.title}</p>
               </div>
+            );
+
+            return (
+              <Link
+                key={stat.title}
+                href={stat.href}
+                onClick={() => {
+                  if (stat.title === 'Shared Documents') markShareDocsSeen();
+                }}
+                className="block"
+              >
+                {Card}
+              </Link>
             );
           })}
         </div>

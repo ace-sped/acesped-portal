@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { jwtVerify } from 'jose';
 import bcrypt from 'bcryptjs';
+import { deleteLecturerById } from '@/lib/delete-lecturer';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'your-secret-key-change-in-production'
@@ -107,10 +108,14 @@ export async function DELETE(
     try { await jwtVerify(token, JWT_SECRET); } catch { return NextResponse.json({ success: false, message: 'Invalid token' }, { status: 401 }); }
 
     const { id } = await params;
+    const result = await deleteLecturerById(id);
 
-    await prisma.lecturer.delete({
-      where: { id },
-    });
+    if (!result.ok) {
+      return NextResponse.json(
+        { success: false, message: result.message },
+        { status: result.status }
+      );
+    }
 
     return NextResponse.json({
       success: true,

@@ -488,26 +488,22 @@ export default function AdminStudentsPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[1080px] text-left">
+            <table className="w-full table-fixed text-left">
                 <thead>
                   <tr className="border-b border-[#e5f3ea] bg-[#f7fbf8]">
-                    <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[32%] px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       {feeType === 'ACCEPTANCE' ? 'Applicant / student' : 'Student'}
                     </th>
-                    <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[22%] px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Program
                     </th>
-                    <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[18%] px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Reference
                     </th>
-                    <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Submitted
-                    </th>
-                    <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[12%] px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Status
                     </th>
-                    <th className="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[16%] px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Actions
                     </th>
                   </tr>
@@ -518,16 +514,16 @@ export default function AdminStudentsPage() {
                     return (
                       <tr key={row.id} className="hover:bg-[#f7fbf8]/70">
                         <td className="px-5 py-4">
-                          <div className="flex items-center gap-3">
+                          <div className="flex min-w-0 items-center gap-3">
                             {row.avatar ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
                                 src={row.avatar}
                                 alt={row.fullName}
-                                className="h-10 w-10 rounded-full object-cover ring-2 ring-emerald-50"
+                                className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-emerald-50"
                               />
                             ) : (
-                              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-sm font-bold text-emerald-800">
                                 {(row.fullName || 'S').charAt(0).toUpperCase()}
                               </div>
                             )}
@@ -537,7 +533,7 @@ export default function AdminStudentsPage() {
                                 <Mail className="h-3 w-3 shrink-0" />
                                 {row.email || 'No email'}
                               </p>
-                              <p className="mt-0.5 font-mono text-xs text-gray-400">
+                              <p className="mt-0.5 truncate font-mono text-xs text-gray-400">
                                 {row.matricNumber ||
                                   row.registrationNumber ||
                                   row.applicationNumber ||
@@ -546,17 +542,19 @@ export default function AdminStudentsPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="max-w-[240px] px-4 py-4">
-                          <p className="line-clamp-2 text-sm text-gray-700">{row.programTitle}</p>
-                          <p className="mt-1 text-xs text-gray-400">
+                        <td className="px-4 py-4">
+                          <p className="truncate text-sm text-gray-700">{row.programTitle}</p>
+                          <p className="mt-1 truncate text-xs text-gray-400">
                             {row.programLevel || '—'} · {row.admissionSession}
                           </p>
                         </td>
-                        <td className="px-4 py-4 font-mono text-sm text-gray-600">
-                          {row.paymentReference || '—'}
-                        </td>
-                        <td className="px-4 py-4 text-sm text-gray-600">
-                          {formatDate(row.paidAt || row.updatedAt)}
+                        <td className="px-4 py-4">
+                          <p className="truncate font-mono text-sm text-gray-600">
+                            {row.paymentReference || '—'}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-400">
+                            {formatDate(row.paidAt || row.updatedAt)}
+                          </p>
                         </td>
                         <td className="px-4 py-4">
                           <span
@@ -568,24 +566,24 @@ export default function AdminStudentsPage() {
                           </span>
                         </td>
                         <td className="px-5 py-4">
-                          <div className="flex items-center justify-end gap-2">
+                          <div className="flex items-center justify-end gap-1.5">
                             <button
                               type="button"
                               onClick={() => openSlip(row)}
                               disabled={!row.evidenceUrl}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfe8d8] bg-white px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cfe8d8] bg-white px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
                             >
                               <FileText className="h-3.5 w-3.5" />
-                              View slip
+                              Slip
                             </button>
                             <button
                               type="button"
                               onClick={() => openApprove(row)}
                               disabled={!canApprove}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
-                              {canApprove ? 'Approve' : 'Approved'}
+                              {canApprove ? 'Approve' : 'Done'}
                             </button>
                           </div>
                         </td>
@@ -594,7 +592,6 @@ export default function AdminStudentsPage() {
                   })}
                 </tbody>
               </table>
-            </div>
           )}
 
           <div className="border-t border-[#e5f3ea] px-5 py-4 text-sm text-gray-500">

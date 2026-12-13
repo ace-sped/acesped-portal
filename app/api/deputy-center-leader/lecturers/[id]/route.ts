@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { deleteLecturerById } from '@/lib/delete-lecturer';
 
 // PUT update lecturer
 export async function PUT(
@@ -106,23 +107,14 @@ export async function DELETE(
         // TODO: Add authentication check
 
         const { id } = await params;
+        const result = await deleteLecturerById(id);
 
-        // Check if lecturer exists
-        const existingLecturer = await prisma.lecturer.findUnique({
-            where: { id },
-        });
-
-        if (!existingLecturer) {
+        if (!result.ok) {
             return NextResponse.json(
-                { success: false, message: 'Lecturer not found' },
-                { status: 404 }
+                { success: false, message: result.message },
+                { status: result.status }
             );
         }
-
-        // Delete lecturer
-        await prisma.lecturer.delete({
-            where: { id },
-        });
 
         return NextResponse.json({
             success: true,

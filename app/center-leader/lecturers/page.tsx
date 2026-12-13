@@ -470,12 +470,12 @@ export default function LecturerManagement() {
 
                 {/* Modals omitted for brevity, but they use formData which is correctly state managed */}
                 {(showCreateModal || showEditModal) && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-[50%] mx-4 max-h-[90vh] overflow-y-auto">
-                            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black bg-opacity-50 p-4">
+                        <div className="flex w-[80%] max-h-[80vh] flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-gray-800">
+                            <div className="shrink-0 p-6 border-b border-gray-200 dark:border-gray-700">
                                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white">{showCreateModal ? 'Create New Lecturer' : 'Edit Lecturer'}</h2>
                             </div>
-                            <form onSubmit={showCreateModal ? handleCreateLecturer : handleUpdateLecturer} className="p-6">
+                            <form onSubmit={showCreateModal ? handleCreateLecturer : handleUpdateLecturer} className="min-h-0 flex-1 overflow-y-auto p-6">
                                 <div className="space-y-6">
                                     <div className="flex items-center space-x-4">
                                         <div className="relative h-20 w-20 rounded-full bg-gray-100 overflow-hidden">

@@ -174,31 +174,48 @@ export async function GET(request: NextRequest) {
             issuedRows.map((row) => [row.id, row.issuedPassword?.trim() || ''])
         );
 
-        const formattedStudents = students.map(student => {
-            const issued = issuedById.get(student.id) || '';
-            const stored = student.password || '';
-            const legacyPlain =
-                stored && !/^\$2[aby]\$/.test(stored) ? stored : '';
-            const displayPassword = issued || legacyPlain || null;
+        const formattedStudents = await Promise.all(
+            students.map(async (student) => {
+                const issued = issuedById.get(student.id) || '';
+                const stored = student.password || '';
+                const isHash = /^\$2[aby]\$/.test(stored);
+                const legacyPlain = stored && !isHash ? stored : '';
 
-            return {
-            id: student.id,
-            applicationId: student.applicationId || student.application?.id || null,
-            isMigrated: Boolean(student.applicationId || student.application?.id),
-            matricNumber: student.matricNumber,
-            registrationNumber: student.registrationNumber || null,
-            firstname: student.personalInfo?.firstname || student.application?.firstname || '',
-            surname: student.personalInfo?.surname || student.application?.surname || '',
-            name: `${student.personalInfo?.surname || student.application?.surname || ''} ${student.personalInfo?.firstname || student.application?.firstname || ''}`.trim() || 'Student',
-            email: student.personalInfo?.email || student.application?.email || null,
-            avatar: student.personalInfo?.avatar || student.application?.avatar || null,
-            program: student.programmes[0]?.program.title || 'N/A',
-            programType: student.application?.programType || student.programmes[0]?.program.level || 'N/A',
-            status: student.status,
-            password: displayPassword,
-            hasPassword: Boolean(stored || issued),
-            };
-        });
+                let passwordChanged = false;
+                let displayPassword: string | null = issued || legacyPlain || null;
+
+                if (isHash && issued) {
+                    const stillTemp = await bcrypt.compare(issued, stored);
+                    passwordChanged = !stillTemp;
+                    if (passwordChanged) displayPassword = null;
+                } else if (isHash && !issued) {
+                    passwordChanged = true;
+                    displayPassword = null;
+                } else if (legacyPlain && issued && legacyPlain !== issued) {
+                    passwordChanged = true;
+                    displayPassword = null;
+                }
+
+                return {
+                    id: student.id,
+                    applicationId: student.applicationId || student.application?.id || null,
+                    isMigrated: Boolean(student.applicationId || student.application?.id),
+                    matricNumber: student.matricNumber,
+                    registrationNumber: student.registrationNumber || null,
+                    firstname: student.personalInfo?.firstname || student.application?.firstname || '',
+                    surname: student.personalInfo?.surname || student.application?.surname || '',
+                    name: `${student.personalInfo?.surname || student.application?.surname || ''} ${student.personalInfo?.firstname || student.application?.firstname || ''}`.trim() || 'Student',
+                    email: student.personalInfo?.email || student.application?.email || null,
+                    avatar: student.personalInfo?.avatar || student.application?.avatar || null,
+                    program: student.programmes[0]?.program.title || 'N/A',
+                    programType: student.application?.programType || student.programmes[0]?.program.level || 'N/A',
+                    status: student.status,
+                    password: displayPassword,
+                    passwordChanged,
+                    hasPassword: Boolean(stored || issued),
+                };
+            })
+        );
 
         return NextResponse.json({
             success: true,

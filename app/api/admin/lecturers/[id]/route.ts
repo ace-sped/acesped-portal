@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { deleteLecturerById } from '@/lib/delete-lecturer';
 
 // PUT update lecturer
 export async function PUT(
@@ -106,10 +107,14 @@ export async function DELETE(
 ) {
     try {
         const { id } = await params;
+        const result = await deleteLecturerById(id);
 
-        await prisma.lecturer.delete({
-            where: { id },
-        });
+        if (!result.ok) {
+            return NextResponse.json(
+                { success: false, message: result.message },
+                { status: result.status }
+            );
+        }
 
         return NextResponse.json({
             success: true,

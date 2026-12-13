@@ -415,22 +415,19 @@ export default function DeputyCenterLeaderStudentsPage() {
 
                 {/* Table */}
                 <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="w-full">
+                    <table className="w-full table-fixed">
                             <thead className="bg-gray-50 dark:bg-gray-700">
                                 <tr>
-                                    <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">Matric Number</th>
-                                    <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">Student</th>
-                                    <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">Program</th>
-                                    <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">Program Type</th>
-                                    <th className="text-left py-4 px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">Status</th>
-                                    <th className="text-right py-4 px-6 text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
+                                    <th className="w-[38%] text-left py-4 px-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Student</th>
+                                    <th className="w-[32%] text-left py-4 px-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Programme</th>
+                                    <th className="w-[12%] text-left py-4 px-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Status</th>
+                                    <th className="w-[18%] text-right py-4 px-4 text-sm font-semibold text-gray-700 dark:text-gray-300">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {loading ? (
                                     <tr>
-                                        <td colSpan={6} className="py-8 text-center">
+                                        <td colSpan={4} className="py-8 text-center">
                                             <div className="flex justify-center items-center">
                                                 <PageLoader />
                                                 <span className="ml-2 text-gray-500">Loading students...</span>
@@ -439,42 +436,46 @@ export default function DeputyCenterLeaderStudentsPage() {
                                     </tr>
                                 ) : students.length === 0 ? (
                                     <tr>
-                                        <td colSpan={6} className="py-8 text-center text-gray-500">
+                                        <td colSpan={4} className="py-8 text-center text-gray-500">
                                             No students found matching your criteria.
                                         </td>
                                     </tr>
                                 ) : (
                                     students.map((student) => (
                                         <tr key={student.id} className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                            <td className="py-4 px-6 text-sm text-gray-600 dark:text-gray-400 font-mono">
-                                                {student.matricNumber || 'N/A'}
-                                            </td>
-                                            <td className="py-4 px-6">
-                                                <div className="flex items-center">
+                                            <td className="py-4 px-4">
+                                                <div className="flex min-w-0 items-center">
                                                     {student.avatar ? (
                                                         <img
                                                             src={student.avatar}
                                                             alt={student.name}
-                                                            className="h-10 w-10 rounded-full object-cover mr-3 border border-gray-200 dark:border-gray-700"
+                                                            className="h-10 w-10 shrink-0 rounded-full object-cover mr-3 border border-gray-200 dark:border-gray-700"
                                                         />
                                                     ) : (
-                                                        <div className="h-10 w-10 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center text-purple-600 dark:text-purple-400 font-medium mr-3">
+                                                        <div className="h-10 w-10 shrink-0 bg-purple-100 dark:bg-purple-900/30 rounded-full flex items-center justify-center text-purple-600 dark:text-purple-400 font-medium mr-3">
                                                             {(student.name || 'S').charAt(0)}
                                                         </div>
                                                     )}
-                                                    <div>
-                                                        <div className="font-medium text-gray-900 dark:text-white">{student.name}</div>
-                                                        <div className="text-sm text-gray-500 dark:text-gray-400">{student.email}</div>
+                                                    <div className="min-w-0">
+                                                        <div className="truncate font-medium text-gray-900 dark:text-white">{student.name}</div>
+                                                        <div className="truncate font-mono text-xs text-emerald-700 dark:text-emerald-400">
+                                                            {student.matricNumber || student.registrationNumber || 'No matric number'}
+                                                        </div>
+                                                        <div className="truncate text-xs text-gray-500 dark:text-gray-400">{student.email}</div>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="py-4 px-6 text-sm text-gray-600 dark:text-gray-400">
-                                                {student.program}
+                                            <td className="py-4 px-4">
+                                                <div className="min-w-0">
+                                                    <div className="truncate text-sm font-medium text-gray-900 dark:text-white">
+                                                        {student.program}
+                                                    </div>
+                                                    <div className="truncate text-xs text-gray-500 dark:text-gray-400">
+                                                        {student.programType}
+                                                    </div>
+                                                </div>
                                             </td>
-                                            <td className="py-4 px-6 text-sm text-gray-600 dark:text-gray-400">
-                                                {student.programType}
-                                            </td>
-                                            <td className="py-4 px-6">
+                                            <td className="py-4 px-4">
                                                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${student.status === 'ACTIVE'
                                                     ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
                                                     : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
@@ -482,8 +483,8 @@ export default function DeputyCenterLeaderStudentsPage() {
                                                     {student.status}
                                                 </span>
                                             </td>
-                                            <td className="py-4 px-6 text-right">
-                                                <div className="flex items-center justify-end gap-2">
+                                            <td className="py-4 px-4 text-right">
+                                                <div className="flex items-center justify-end gap-1">
                                                     <button
                                                         onClick={() => openEditModal(student)}
                                                         className="p-2 text-gray-400 hover:text-blue-600 transition-colors"
@@ -491,22 +492,21 @@ export default function DeputyCenterLeaderStudentsPage() {
                                                     >
                                                         <Edit className="h-4 w-4" />
                                                     </button>
-                                                    <button className="p-2 text-gray-400 hover:text-purple-600 transition-colors">
+                                                    <button className="p-2 text-gray-400 hover:text-purple-600 transition-colors" title="View">
                                                         <Eye className="h-4 w-4" />
                                                     </button>
                                                     {(student.isMigrated || student.applicationId) && (
                                                         <button
                                                             onClick={() => void handleCancelMigration(student)}
                                                             disabled={cancellingMigrationId === student.id}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                                            className="p-2 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                                                             title="Cancel migration and remove student record"
                                                         >
                                                             {cancellingMigrationId === student.id ? (
-                                                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                                                <Loader2 className="h-4 w-4 animate-spin" />
                                                             ) : (
-                                                                <Undo2 className="h-3.5 w-3.5" />
+                                                                <Undo2 className="h-4 w-4" />
                                                             )}
-                                                            Cancel Migration
                                                         </button>
                                                     )}
                                                     <button
@@ -523,7 +523,6 @@ export default function DeputyCenterLeaderStudentsPage() {
                                 )}
                             </tbody>
                         </table>
-                    </div>
 
                     {/* Pagination */}
                     <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between">

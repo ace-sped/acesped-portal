@@ -30,6 +30,7 @@ type StudentRow = {
   programType: string;
   status: string;
   password?: string | null;
+  passwordChanged?: boolean;
   hasPassword?: boolean;
 };
 
@@ -242,29 +243,29 @@ export default function AdminAllStudentsPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[920px] text-left">
+            <div>
+              <table className="w-full table-fixed text-left">
                 <thead>
                   <tr className="border-b border-[#e5f3ea] bg-[#f7fbf8]">
-                    <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[28%] px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Student
                     </th>
-                    <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[14%] px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Matric
                     </th>
-                    <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Registration
+                    <th className="w-[16%] px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Temp password
                     </th>
-                    <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[20%] px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Program
                     </th>
-                    <th className="px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[10%] px-4 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Type
                     </th>
-                    <th className="px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[8%] px-5 py-3.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Status
                     </th>
-                    <th className="px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <th className="w-[4%] px-5 py-3.5 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
                       Actions
                     </th>
                   </tr>
@@ -298,8 +299,16 @@ export default function AdminAllStudentsPage() {
                       <td className="px-4 py-4 font-mono text-sm text-gray-600">
                         {student.matricNumber || '—'}
                       </td>
-                      <td className="px-4 py-4 font-mono text-sm text-gray-600">
-                        {student.registrationNumber || '—'}
+                      <td className="px-4 py-4">
+                        {student.passwordChanged ? (
+                          <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+                            Changed
+                          </span>
+                        ) : (
+                          <span className="block truncate font-mono text-sm text-gray-600">
+                            {student.password || '—'}
+                          </span>
+                        )}
                       </td>
                       <td className="max-w-[220px] px-4 py-4 text-sm text-gray-700">
                         <p className="line-clamp-2">{student.program}</p>
@@ -452,9 +461,11 @@ export default function AdminAllStudentsPage() {
                 </div>
                 <div className="rounded-xl border border-[#e5f3ea] bg-[#f7fbf8] px-4 py-3 sm:col-span-2">
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                    Password
+                    Temp password
                   </p>
-                  {viewStudent.password ? (
+                  {viewStudent.passwordChanged ? (
+                    <p className="mt-2 text-sm font-semibold text-emerald-700">Changed</p>
+                  ) : viewStudent.password ? (
                     <div className="mt-2 flex items-center gap-2">
                       <p className="flex-1 font-mono text-sm text-gray-900">
                         {showPassword ? viewStudent.password : '••••••••••••'}

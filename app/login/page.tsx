@@ -52,7 +52,12 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      let data: { success?: boolean; message?: string; user?: { role?: string } } = {};
+      let data: {
+        success?: boolean;
+        message?: string;
+        dashboardRoute?: string;
+        user?: { role?: string; dashboardRoute?: string };
+      } = {};
       try {
         data = await response.json();
       } catch {

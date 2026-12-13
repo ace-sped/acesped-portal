@@ -48,6 +48,8 @@ export default function LecturerManagement() {
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [selectedUser, setSelectedUser] = useState<Lecturer | null>(null);
     const [loading, setLoading] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
     const [showExportMenu, setShowExportMenu] = useState(false);
 
@@ -212,9 +214,10 @@ export default function LecturerManagement() {
     };
 
     const handleDeleteUser = async () => {
-        if (!selectedUser) return;
+        if (!selectedUser || deleting) return;
 
-        setLoading(true);
+        setDeleting(true);
+        setDeleteError('');
 
         try {
             const response = await fetch(`/api/deputy-center-leader/lecturers/${selectedUser.id}`, {
@@ -224,17 +227,18 @@ export default function LecturerManagement() {
             const data = await response.json();
 
             if (data.success) {
-                showMessage('success', 'Lecturer deleted successfully');
                 setShowDeleteModal(false);
+                setSelectedUser(null);
+                showMessage('success', 'Lecturer deleted successfully');
                 fetchUsers();
             } else {
-                showMessage('error', data.message || 'Failed to delete lecturer');
+                setDeleteError(data.message || 'Failed to delete lecturer');
             }
         } catch (error) {
-            showMessage('error', 'Error deleting lecturer');
+            setDeleteError('Error deleting lecturer');
             console.error('Error:', error);
         } finally {
-            setLoading(false);
+            setDeleting(false);
         }
     };
 
@@ -264,6 +268,7 @@ export default function LecturerManagement() {
 
     const openDeleteModal = (user: Lecturer) => {
         setSelectedUser(user);
+        setDeleteError('');
         setShowDeleteModal(true);
     };
 
@@ -655,15 +660,15 @@ export default function LecturerManagement() {
 
                 {/* Create/Edit User Modal */}
                 {(showCreateModal || showEditModal) && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-[50%] mx-4">
-                            <div className="p-6 border-b border-gray-200 dark:border-gray-700">
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black bg-opacity-50 p-4">
+                        <div className="flex w-[80%] max-h-[80vh] flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-gray-800">
+                            <div className="shrink-0 p-6 border-b border-gray-200 dark:border-gray-700">
                                 <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
                                     {showCreateModal ? 'Create New Lecturer' : 'Edit Lecturer'}
                                 </h2>
                             </div>
-                            <form onSubmit={showCreateModal ? handleCreateUser : handleUpdateUser} className="p-6">
-                                <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+                            <form onSubmit={showCreateModal ? handleCreateUser : handleUpdateUser} className="flex min-h-0 flex-1 flex-col">
+                                <div className="flex-1 space-y-4 overflow-y-auto p-6 pr-4">
                                     {/* Avatar Upload */}
                                     <div>
                                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -888,7 +893,7 @@ export default function LecturerManagement() {
                                     </div>
 
                                 </div>
-                                <div className="flex justify-end gap-3 pt-6 border-t border-gray-200 dark:border-gray-700 mt-4">
+                                <div className="flex shrink-0 justify-end gap-3 border-t border-gray-200 p-6 dark:border-gray-700">
                                     <button
                                         type="button"
                                         onClick={() => {
@@ -925,7 +930,7 @@ export default function LecturerManagement() {
 
                 {/* Delete Modal */}
                 {showDeleteModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black bg-opacity-50">
                         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl p-6 w-full max-w-sm mx-4">
                             <div className="text-center">
                                 <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/20 mb-4">
@@ -934,21 +939,33 @@ export default function LecturerManagement() {
                                 <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
                                     Delete Lecturer
                                 </h3>
-                                <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">
-                                    Are you sure you want to delete this lecturer? This action cannot be undone.
+                                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+                                    Are you sure you want to delete{selectedUser ? ` ${selectedUser.firstname || ''} ${selectedUser.surname || ''}`.trim() : ' this lecturer'}? This action cannot be undone.
                                 </p>
+                                {deleteError ? (
+                                    <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-200">
+                                        {deleteError}
+                                    </p>
+                                ) : null}
                                 <div className="flex justify-center gap-3">
                                     <button
-                                        onClick={() => setShowDeleteModal(false)}
+                                        type="button"
+                                        onClick={() => {
+                                            if (deleting) return;
+                                            setShowDeleteModal(false);
+                                            setDeleteError('');
+                                        }}
                                         className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
                                     >
                                         Cancel
                                     </button>
                                     <button
-                                        onClick={handleDeleteUser}
-                                        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                                        type="button"
+                                        onClick={() => void handleDeleteUser()}
+                                        disabled={deleting || !selectedUser}
+                                        className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
                                     >
-                                        Delete
+                                        {deleting ? 'Deleting…' : 'Delete'}
                                     </button>
                                 </div>
                             </div>

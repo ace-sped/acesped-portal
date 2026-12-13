@@ -334,12 +334,12 @@ export default function LecturerManagement() {
 
                 {/* Create/Edit Modal */}
                 {(showCreateModal || showEditModal) && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-                        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black bg-opacity-50 p-4">
+                        <div className="flex w-[80%] max-h-[80vh] flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-gray-800">
                             <div className="p-6 border-b">
                                 <h2 className="text-2xl font-bold">{showCreateModal ? 'New Lecturer' : 'Edit Lecturer'}</h2>
                             </div>
-                            <form onSubmit={showCreateModal ? handleCreate : handleUpdate} className="p-6 space-y-4">
+                            <form onSubmit={showCreateModal ? handleCreate : handleUpdate} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-6">
                                 <div className="flex items-center space-x-4 mb-4">
                                     <div className="relative h-20 w-20 rounded-full bg-gray-100 overflow-hidden">
                                         {avatarPreview ? <Image src={avatarPreview} alt="Preview" fill className="object-cover" /> : <Camera className="h-8 w-8 m-auto mt-6 text-gray-400" />}

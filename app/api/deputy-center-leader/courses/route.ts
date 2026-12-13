@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+function parseCreditHours(value: unknown): number | null {
+  if (value == null || value === '') return null;
+  const n = parseInt(String(value), 10);
+  return Number.isFinite(n) ? n : null;
+}
+
 // GET all courses
 export async function GET(request: NextRequest) {
   try {
@@ -54,6 +60,11 @@ export async function POST(request: NextRequest) {
       overview,
       isActive,
       displayOrder,
+      courseCode,
+      courseType,
+      programType,
+      semester,
+      creditHours,
     } = body;
 
     // Validate required fields
@@ -94,9 +105,19 @@ export async function POST(request: NextRequest) {
         title,
         slug,
         programId,
-        overview,
-        isActive: isActive !== undefined ? isActive : true,
-        displayOrder: displayOrder !== undefined ? displayOrder : 0,
+        overview: String(overview).trim(),
+        isActive: isActive !== undefined ? Boolean(isActive) : true,
+        displayOrder:
+          displayOrder !== undefined
+            ? typeof displayOrder === 'number'
+              ? displayOrder
+              : parseInt(String(displayOrder), 10) || 0
+            : 0,
+        courseCode: courseCode ? String(courseCode).trim() : null,
+        courseType: courseType ? String(courseType).trim() : null,
+        programType: programType ? String(programType).trim() : null,
+        semester: semester ? String(semester).trim() : null,
+        creditHours: parseCreditHours(creditHours),
       },
       include: {
         program: {

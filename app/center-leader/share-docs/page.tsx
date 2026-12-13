@@ -18,6 +18,11 @@ import {
   X,
 } from 'lucide-react';
 import CenterLeaderLayout from '../components/CenterLeaderLayout';
+import {
+  commentOnSharedDocument,
+  createSharedDocument,
+  loadSharedDocuments,
+} from '@/lib/share-docs-api';
 
 const CURRENT_USER_EMAIL = 'admin@aceportal.com'; // TODO: replace with authenticated user email
 
@@ -117,8 +122,23 @@ export default function CenterLeaderShareDocsPage() {
       }
     };
 
+    const fetchDocs = async () => {
+      try {
+        const records = await loadSharedDocuments();
+        setDocs(
+          records.map((doc) => ({
+            ...doc,
+            status: doc.status === 'Approved' ? 'Approved' : 'Pending Approval',
+          }))
+        );
+      } catch (error) {
+        console.error('Failed to load shared documents', error);
+      }
+    };
+
     void fetchUsers();
     void fetchTeam();
+    void fetchDocs();
   }, []);
 
   const filteredUsers = useMemo(() => {
@@ -230,7 +250,7 @@ export default function CenterLeaderShareDocsPage() {
     setShareSource('team');
   };
 
-  const handleCreateShare = (event: React.FormEvent) => {
+  const handleCreateShare = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!newDocTitle.trim()) {
       showMessage('error', 'Title is required');
@@ -242,48 +262,53 @@ export default function CenterLeaderShareDocsPage() {
     }
 
     setSubmitting(true);
-    const newDoc: SharedDoc = {
-      id: crypto.randomUUID(),
-      title: newDocTitle.trim(),
-      description: newDocDesc.trim(),
-      fileName: newDocFileName,
-      recipients: selectedRecipients,
-      creatorEmail: CURRENT_USER_EMAIL,
-      status: 'Pending Approval',
-      comments: [],
-      createdAt: new Date().toISOString(),
-    };
-
-    setDocs((prev) => [newDoc, ...prev]);
-    resetForm();
-    setFormOpen(false);
-    setSubmitting(false);
-    setActiveTab('myShares');
-    showMessage('success', 'Document shared');
+    try {
+      const created = await createSharedDocument({
+        title: newDocTitle.trim(),
+        description: newDocDesc.trim(),
+        fileName: newDocFileName,
+        recipients: selectedRecipients,
+        creatorEmail: CURRENT_USER_EMAIL,
+        status: 'Pending Approval',
+      });
+      setDocs((prev) => [
+        {
+          ...created,
+          status: created.status === 'Approved' ? 'Approved' : 'Pending Approval',
+          comments: created.comments || [],
+        },
+        ...prev,
+      ]);
+      resetForm();
+      setFormOpen(false);
+      setActiveTab('myShares');
+      showMessage('success', 'Document shared');
+    } catch (error) {
+      showMessage('error', error instanceof Error ? error.message : 'Failed to share document');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const addComment = (docId: string) => {
+  const addComment = async (docId: string) => {
     const text = (commentInputs[docId] || '').trim();
     if (!text) return;
-    setDocs((prev) =>
-      prev.map((doc) =>
-        doc.id === docId
-          ? {
-              ...doc,
-              comments: [
-                ...doc.comments,
-                {
-                  id: crypto.randomUUID(),
-                  author: 'You',
-                  content: text,
-                  createdAt: new Date().toISOString(),
-                },
-              ],
-            }
-          : doc
-      )
-    );
-    setCommentInputs((prev) => ({ ...prev, [docId]: '' }));
+    try {
+      const updated = await commentOnSharedDocument(docId, text);
+      setDocs((prev) =>
+        prev.map((doc) =>
+          doc.id === docId
+            ? {
+                ...doc,
+                comments: Array.isArray(updated.comments) ? updated.comments : doc.comments,
+              }
+            : doc
+        )
+      );
+      setCommentInputs((prev) => ({ ...prev, [docId]: '' }));
+    } catch (error) {
+      showMessage('error', error instanceof Error ? error.message : 'Failed to add comment');
+    }
   };
 
   const approveDoc = (docId: string) => {

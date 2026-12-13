@@ -1101,3 +1101,20 @@ model DliFile {
   @@map("dli_files")
 }
 
+model SharedDocument {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?  @db.Text
+  fileName     String?
+  creatorEmail String
+  recipients   String[]
+  status       String   @default("Pending Approval")
+  comments     Json     @default("[]")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([createdAt])
+  @@index([creatorEmail])
+  @@map("shared_documents")
+}
+

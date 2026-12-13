@@ -26,6 +26,8 @@ type StudentRow = {
   program: string;
   programType: string;
   status: string;
+  password?: string | null;
+  passwordChanged?: boolean;
 };
 
 const STATUS_OPTIONS = [
@@ -169,7 +171,7 @@ export default function DeputyAllStudentsPage() {
                 type="text"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
-                placeholder="Search name, email, matric, or registration number..."
+                placeholder="Search name, email, or matric number..."
                 className="h-11 w-full rounded-lg border border-[#cfe8d8] bg-white pl-10 pr-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100"
               />
             </div>
@@ -211,16 +213,16 @@ export default function DeputyAllStudentsPage() {
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-[#e5f3ea] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[920px] text-left">
+          <div>
+            <table className="w-full table-fixed text-left">
               <thead>
                 <tr className="border-b border-gray-100 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-                  <th className="px-5 py-3 font-semibold">Student</th>
-                  <th className="px-4 py-3 font-semibold">Matric</th>
-                  <th className="px-4 py-3 font-semibold">Registration</th>
-                  <th className="px-4 py-3 font-semibold">Program</th>
-                  <th className="px-4 py-3 font-semibold">Type</th>
-                  <th className="px-5 py-3 font-semibold">Status</th>
+                  <th className="w-[28%] px-5 py-3 font-semibold">Student</th>
+                  <th className="w-[14%] px-4 py-3 font-semibold">Matric</th>
+                  <th className="w-[16%] px-4 py-3 font-semibold">Temp password</th>
+                  <th className="w-[22%] px-4 py-3 font-semibold">Program</th>
+                  <th className="w-[10%] px-4 py-3 font-semibold">Type</th>
+                  <th className="w-[10%] px-5 py-3 font-semibold">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -277,8 +279,16 @@ export default function DeputyAllStudentsPage() {
                       <td className="px-4 py-4 font-mono text-sm text-gray-600">
                         {student.matricNumber || '—'}
                       </td>
-                      <td className="px-4 py-4 font-mono text-sm text-gray-600">
-                        {student.registrationNumber || '—'}
+                      <td className="px-4 py-4">
+                        {student.passwordChanged ? (
+                          <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
+                            Changed
+                          </span>
+                        ) : (
+                          <span className="block truncate font-mono text-sm text-gray-600">
+                            {student.password || '—'}
+                          </span>
+                        )}
                       </td>
                       <td className="max-w-[220px] px-4 py-4 text-sm text-gray-700">
                         <p className="line-clamp-2">{student.program}</p>

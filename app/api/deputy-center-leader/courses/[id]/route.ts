@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+function parseCreditHours(value: unknown): number | null {
+  if (value == null || value === '') return null;
+  const n = parseInt(String(value), 10);
+  return Number.isFinite(n) ? n : null;
+}
+
 // GET single course by ID
 export async function GET(
   request: NextRequest,
@@ -57,18 +63,14 @@ export async function PUT(
       title,
       slug,
       programId,
-      level,
-      duration,
-      studyMode,
-      fee,
-      brochure,
       overview,
-      objectives,
-      curriculum,
-      requirements,
-      careerPaths,
       isActive,
       displayOrder,
+      courseCode,
+      courseType,
+      programType,
+      semester,
+      creditHours,
     } = body;
 
     // Check if course exists
@@ -124,21 +126,32 @@ export async function PUT(
     const course = await prisma.course.update({
       where: { id },
       data: {
-        ...(title && { title }),
-        ...(slug && { slug }),
+        ...(title && { title: String(title).trim() }),
+        ...(slug && { slug: String(slug).trim().toLowerCase() }),
         ...(programId && { programId }),
-        ...(level && { level }),
-        ...(duration !== undefined && { duration: duration || null }),
-        ...(studyMode !== undefined && { studyMode: studyMode || null }),
-        ...(fee !== undefined && { fee: fee || null }),
-        ...(brochure !== undefined && { brochure: brochure || null }),
-        ...(overview && { overview }),
-        ...(objectives !== undefined && { objectives }),
-        ...(curriculum !== undefined && { curriculum }),
-        ...(requirements !== undefined && { requirements }),
-        ...(careerPaths !== undefined && { careerPaths }),
-        ...(isActive !== undefined && { isActive }),
-        ...(displayOrder !== undefined && { displayOrder: typeof displayOrder === 'number' ? displayOrder : parseInt(displayOrder) || 0 }),
+        ...(overview && { overview: String(overview).trim() }),
+        ...(isActive !== undefined && { isActive: Boolean(isActive) }),
+        ...(displayOrder !== undefined && {
+          displayOrder:
+            typeof displayOrder === 'number'
+              ? displayOrder
+              : parseInt(String(displayOrder), 10) || 0,
+        }),
+        ...(courseCode !== undefined && {
+          courseCode: courseCode ? String(courseCode).trim() : null,
+        }),
+        ...(courseType !== undefined && {
+          courseType: courseType ? String(courseType).trim() : null,
+        }),
+        ...(programType !== undefined && {
+          programType: programType ? String(programType).trim() : null,
+        }),
+        ...(semester !== undefined && {
+          semester: semester ? String(semester).trim() : null,
+        }),
+        ...(creditHours !== undefined && {
+          creditHours: parseCreditHours(creditHours),
+        }),
       },
       include: {
         program: {
@@ -191,9 +204,21 @@ export async function DELETE(
       );
     }
 
-    const programId = course.programId;
+    const registrations = await prisma.studentCourseRegistration.count({
+      where: { courseId: id },
+    });
+    if (registrations > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `This course has ${registrations} student registration${
+            registrations === 1 ? '' : 's'
+          }. Remove them before deleting.`,
+        },
+        { status: 409 }
+      );
+    }
 
-    // Delete course
     await prisma.course.delete({
       where: { id },
     });
