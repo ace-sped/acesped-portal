@@ -12,11 +12,12 @@ import {
   ArrowRight,
   Clock,
   Home,
-  Newspaper,
   Search,
 } from 'lucide-react';
 
 import PageLoader from '@/app/components/shared/PageLoader';
+import labImage from '@/public/images/lab.jpg';
+
 const defaultNewsImages = ['/images/news/1.jpg', '/images/news/2.jpg', '/images/news/3.jpg'];
 const PAGE_SIZE = 12;
 
@@ -227,37 +228,58 @@ export default function NewsPage() {
 
       <Navbar />
 
-      <main className="page-shell py-8 sm:py-10">
-        {/* Header */}
-        <div className="mb-8 border-b border-slate-200 pb-8 dark:border-slate-800">
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-4 flex items-center gap-1.5 text-xs text-slate-500"
-          >
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1 transition hover:text-emerald-600"
-            >
-              <Home className="h-3.5 w-3.5" />
-              Home
-            </Link>
-            <span className="text-slate-300">/</span>
-            <span className="font-medium text-slate-700 dark:text-slate-300">
+      {/* Hero */}
+      <section className="relative isolate min-h-[42vh] overflow-hidden text-white sm:min-h-[48vh]">
+        <Image
+          src={labImage}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#012a08]/92 via-[rgb(3,158,29)]/78 to-[#013d0c]/90" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.1]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)',
+            backgroundSize: '40px 40px',
+          }}
+        />
+        <div className="page-shell relative z-10 flex min-h-[42vh] flex-col justify-center py-14 sm:min-h-[48vh] sm:py-16">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
+              ACE-SPED News
+            </p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
               News &amp; Events
-            </span>
-          </nav>
-
-          <div className="mb-1 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
-            <Newspaper className="h-3.5 w-3.5" />
-            News &amp; Updates
+            </h1>
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+              Updates on research milestones, centre activities, and community engagement.
+            </p>
           </div>
-          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white sm:text-4xl">
-            News &amp; Events
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Updates on research milestones, centre activities, and community engagement.
-          </p>
         </div>
+      </section>
+
+      <main className="page-shell py-8 sm:py-10">
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-6 flex items-center gap-1.5 text-xs text-slate-500"
+        >
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 transition hover:text-emerald-600"
+          >
+            <Home className="h-3.5 w-3.5" />
+            Home
+          </Link>
+          <span className="text-slate-300">/</span>
+          <span className="font-medium text-slate-700 dark:text-slate-300">
+            News &amp; Events
+          </span>
+        </nav>
 
         {/* Search / filters bar */}
         <div className="mb-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 md:flex-row">
