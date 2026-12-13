@@ -156,45 +156,66 @@ export default function AboutPage() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       <Navbar />
 
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-green-900 to-emerald-900 text-white min-h-[50vh] flex flex-col justify-center items-center py-16">
-        <div className="page-shell w-full">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-5xl md:text-6xl font-bold mb-6">
+      {/* Hero */}
+      <section className="relative isolate min-h-[42vh] overflow-hidden text-white sm:min-h-[48vh]">
+        <Image
+          src={Image4}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#012a08]/92 via-[rgb(3,158,29)]/78 to-[#013d0c]/90" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.1]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px)',
+            backgroundSize: '40px 40px',
+          }}
+        />
+        <div className="page-shell relative z-10 flex min-h-[42vh] flex-col justify-center py-14 sm:min-h-[48vh] sm:py-16">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/70">
+              ACE-SPED About
+            </p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
               About ACE-SPED
             </h1>
-            <p className="text-xl md:text-2xl text-white/90 leading-relaxed mb-8">
-              Africa Centre of Excellence for Sustainable Power and Energy Development
-            </p>
-            <p className="text-lg text-white/80 max-w-3xl mx-auto mb-6">
-              A World Bank assisted Higher Education Programme at the University of Nigeria, Nsukka, 
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-white/85 sm:text-base">
+              A World Bank assisted Higher Education Programme at the University of Nigeria, Nsukka,
               dedicated to advancing sustainable energy solutions for Sub-Saharan Africa.
             </p>
-            <div className="mt-8 pt-8 border-t border-white/20">
-              <p className="text-2xl md:text-3xl font-semibold text-white/95 italic">
-                Motto: Dignity through Sustainable Sower and Energy
-              </p>
-            </div>
+            <p className="mt-4 text-sm italic text-white/75 sm:text-base">
+              Motto: Dignity through Sustainable Power and Energy
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Quick Stats */}
-      <section className="py-16 bg-white dark:bg-gray-800">
-        <div className="page-shell">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {achievements.map((achievement, index) => {
+      {/* Stats — single compact row */}
+      <section className="border-b border-black/[0.06] bg-white">
+        <div className="page-shell py-5 sm:py-6">
+          <div className="grid grid-cols-4 gap-2 sm:gap-4">
+            {achievements.map((achievement) => {
               const Icon = achievement.icon;
               return (
-                <div key={index} className="text-center">
-                  <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full mb-4">
-                    <Icon className="h-8 w-8 text-white" />
-                  </div>
-                  <div className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-2">
-                    {achievement.metric}
-                  </div>
-                  <div className="text-gray-600 dark:text-gray-400">
-                    {achievement.label}
+                <div
+                  key={achievement.key}
+                  className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:gap-3 sm:text-left"
+                >
+                  <span className="mb-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[rgb(3,158,29)]/10 text-[rgb(3,158,29)] sm:mb-0 sm:h-9 sm:w-9">
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-base font-bold tracking-tight text-[#142034] sm:text-xl md:text-2xl">
+                      {achievement.metric}
+                    </div>
+                    <div className="mt-0.5 line-clamp-2 text-[10px] leading-tight text-black/50 sm:text-xs">
+                      {achievement.label}
+                    </div>
                   </div>
                 </div>
               );
