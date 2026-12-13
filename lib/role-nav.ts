@@ -53,29 +53,30 @@ function mapModules(
   parentRoute: string,
   allowedModuleIds?: Set<string> | null
 ): NavFeatureModule[] {
-  return modules
-    .filter((module) => {
-      // When a role has nested selections, only checked modules appear.
-      // Keep a parent if it or any descendant is checked.
-      if (!allowedModuleIds) return true;
-      return isModuleAllowed(module, allowedModuleIds);
-    })
-    .map((module) => {
-      const route = resolveModuleRoute(module, dashboardRoute, parentRoute);
-      const wasParent = Boolean(module.children?.length);
-      const children = wasParent
-        ? mapModules(module.children || [], dashboardRoute, route, allowedModuleIds)
-        : [];
-      // Drop empty parent folders after child filtering.
-      if (wasParent && children.length === 0) return null;
-      return {
-        id: module.id,
-        name: module.name,
-        route,
-        ...(children.length ? { children } : {}),
-      } satisfies NavFeatureModule;
-    })
-    .filter((module): module is NavFeatureModule => module !== null);
+  const mapped: NavFeatureModule[] = [];
+
+  for (const module of modules) {
+    // When a role has nested selections, only checked modules appear.
+    // Keep a parent if it or any descendant is checked.
+    if (allowedModuleIds && !isModuleAllowed(module, allowedModuleIds)) continue;
+
+    const route = resolveModuleRoute(module, dashboardRoute, parentRoute);
+    const wasParent = Boolean(module.children?.length);
+    const children = wasParent
+      ? mapModules(module.children || [], dashboardRoute, route, allowedModuleIds)
+      : [];
+    // Drop empty parent folders after child filtering.
+    if (wasParent && children.length === 0) continue;
+
+    mapped.push({
+      ...(module.id ? { id: module.id } : {}),
+      name: module.name,
+      route,
+      ...(children.length ? { children } : {}),
+    });
+  }
+
+  return mapped;
 }
 
 export async function getOrderedNavFeaturesForRole(roleKey: string): Promise<{
@@ -139,7 +140,7 @@ export async function getOrderedNavFeaturesForRole(roleKey: string): Promise<{
       } satisfies NavFeature;
     })
     .filter((feature) => {
-      const isMenu = feature.type === 'Menu' || feature.type === 'MENU';
+      const isMenu = feature.type === 'Menu';
       // Checked MENU with no checked items should not appear as a bare parent link.
       if (!isSuperAdmin && isMenu && feature.modules.length === 0) return false;
       return true;
