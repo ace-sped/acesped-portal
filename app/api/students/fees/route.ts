@@ -269,7 +269,7 @@ export async function GET(request: NextRequest) {
               international: {
                 accountName:
                   'Africa Centre of Excellence for Sustainable Power and Energy Development',
-                accountNumber: '05240079222',
+                accountNumber: '5240079222',
                 bankName: 'Zenith Bank Plc',
                 swiftCode: 'FIDTNGLA',
               },
