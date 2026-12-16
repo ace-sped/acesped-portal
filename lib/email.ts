@@ -120,13 +120,13 @@ export async function sendAdmissionApprovedEmail(params: AdmissionEmailParams) {
 
   const html = `<div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6;">${htmlContent}</div>`;
 
-  await sendResendEmail({
-    from: getEmailFrom(),
-    to: params.email,
-    subject,
-    html,
-    logLabel: 'Admission approval email',
-  });
+    await sendResendEmail({
+      from: getEmailFrom(),
+      to: params.email,
+      subject,
+      html,
+      logLabel: 'Admission approval email',
+    });
 }
 
 interface ApplicationReceivedEmailParams {
@@ -335,13 +335,13 @@ export async function sendStudentWelcomeEmail(params: StudentWelcomeEmailParams)
 
   const html = `<div style="font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6;">${htmlContent}</div>`;
 
-  await sendResendEmail({
-    from: getEmailFrom(),
-    to: params.email,
-    subject,
-    html,
-    logLabel: 'Student welcome email',
-  });
+    await sendResendEmail({
+      from: getEmailFrom(),
+      to: params.email,
+      subject,
+      html,
+      logLabel: 'Student welcome email',
+    });
 }
 
 interface SkillApplicationReceivedEmailParams {

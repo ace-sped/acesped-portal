@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Navbar from '../../components/navbar/page';
 import Footer from '../../components/footer/page';
-import {
+import { 
   Microscope,
   Zap,
   Battery,
@@ -192,7 +192,7 @@ export default function LaboratoriesPage() {
   return (
     <>
       <Navbar />
-
+      
       <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
         <section className="relative flex min-h-[50vh] flex-col items-center justify-center bg-gradient-to-br from-green-900 to-emerald-900 py-16 text-white">
           <div className="page-shell w-full">
@@ -248,7 +248,7 @@ export default function LaboratoriesPage() {
                 Our Laboratory Facilities
               </h2>
               <p className="mx-auto max-w-3xl text-lg text-gray-600 dark:text-gray-400">
-                ACE-SPED houses world-class laboratories designed to support cutting-edge research
+                ACE-SPED houses world-class laboratories designed to support cutting-edge research 
                 and development across all thematic areas of sustainable power and energy. Our
                 facilities are equipped with modern equipment and staffed by experienced researchers
                 and technicians.
@@ -279,16 +279,16 @@ export default function LaboratoriesPage() {
                   const color = lab.color || 'from-green-500 to-emerald-500';
                   const imageSrc = lab.image || '/images/lab.jpg';
 
-                  return (
+                return (
                     <article
                       key={lab.id}
                       className="group flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:border-gray-700 dark:bg-gray-900"
                     >
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                        <Image
+                            <Image
                           src={imageSrc}
-                          alt={lab.name}
-                          fill
+                              alt={lab.name}
+                              fill
                           className="object-cover transition-transform duration-500 group-hover:scale-105"
                           sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 33vw"
                           unoptimized={imageSrc.startsWith('data:')}
@@ -296,18 +296,18 @@ export default function LaboratoriesPage() {
                         <div className={`absolute top-3 left-3 inline-flex rounded-lg bg-gradient-to-br p-2 shadow-md ${color}`}>
                           <Icon className="h-4 w-4 text-white" />
                         </div>
-                      </div>
+                              </div>
 
                       <div className="flex flex-1 flex-col p-5">
                         <h3 className="mb-3 text-lg font-bold leading-snug text-gray-900 dark:text-white">
-                          {lab.name}
-                        </h3>
+                                {lab.name}
+                              </h3>
 
                         <div className="mb-4 space-y-2 text-sm text-gray-600 dark:text-gray-400">
                           <div className="flex items-start gap-2">
                             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
                             <span>{lab.location || 'Location TBA'}</span>
-                          </div>
+                            </div>
                           <div className="flex items-start gap-2">
                             <Users className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
                             <span>
@@ -332,7 +332,7 @@ export default function LaboratoriesPage() {
                 })}
               </div>
             )}
-          </div>
+                              </div>
         </section>
 
         {selectedLab ? (
@@ -355,7 +355,7 @@ export default function LaboratoriesPage() {
                 >
                   <X className="h-5 w-5" />
                 </button>
-              </div>
+                              </div>
 
               <div className="space-y-5 p-6">
                 <div>
@@ -375,8 +375,8 @@ export default function LaboratoriesPage() {
                         Capacity: {selectedLab.capacity}
                       </span>
                     ) : null}
-                  </div>
-                </div>
+                            </div>
+                          </div>
 
                 {selectedLab.description ? (
                   <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
@@ -388,7 +388,7 @@ export default function LaboratoriesPage() {
                   <h4 className="mb-3 flex items-center text-base font-semibold text-gray-900 dark:text-white">
                     <Settings className="mr-2 h-5 w-5 text-green-600" />
                     Laboratory Equipment
-                  </h4>
+                            </h4>
                   {selectedLab.equipment.length > 0 ? (
                     <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {selectedLab.equipment.map((item) => (
@@ -397,32 +397,32 @@ export default function LaboratoriesPage() {
                           className="flex items-start rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-900/40 dark:text-gray-300"
                         >
                           <CheckCircle className="mt-0.5 mr-2 h-4 w-4 shrink-0 text-green-600" />
-                          {item}
+                                  {item}
                         </li>
-                      ))}
+                              ))}
                     </ul>
                   ) : (
                     <p className="text-sm text-gray-500">No equipment listed yet.</p>
                   )}
-                </div>
+                          </div>
 
                 {selectedLab.researchAreas.length > 0 ? (
-                  <div>
+                          <div>
                     <h4 className="mb-3 flex items-center text-base font-semibold text-gray-900 dark:text-white">
                       <Target className="mr-2 h-5 w-5 text-green-600" />
-                      Research Areas
-                    </h4>
-                    <div className="flex flex-wrap gap-2">
+                              Research Areas
+                            </h4>
+                            <div className="flex flex-wrap gap-2">
                       {selectedLab.researchAreas.map((area) => (
-                        <span
+                                <span
                           key={area}
                           className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700 dark:bg-green-900/20 dark:text-green-300"
-                        >
-                          {area}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
+                                >
+                                  {area}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
                 ) : null}
 
                 <div className="flex justify-end border-t border-gray-100 pt-4 dark:border-gray-700">
@@ -433,8 +433,8 @@ export default function LaboratoriesPage() {
                   >
                     Close
                   </button>
-                </div>
-              </div>
+                    </div>
+                  </div>
             </div>
           </div>
         ) : null}
@@ -446,7 +446,7 @@ export default function LaboratoriesPage() {
                 Laboratory Features & Services
               </h2>
               <p className="mx-auto max-w-3xl text-lg text-gray-600 dark:text-gray-400">
-                Our laboratories are designed to provide the best possible environment for research,
+                Our laboratories are designed to provide the best possible environment for research, 
                 learning, and innovation.
               </p>
             </div>

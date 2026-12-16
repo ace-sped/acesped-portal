@@ -541,7 +541,7 @@ export default function DeputyCenterLeaderApplicantsPage() {
     } catch (err) {
       console.error('Error loading confirmation letter:', err);
       toast.error(err instanceof Error ? err.message : 'Failed to load confirmation letter');
-      setShowMigrateConfirmModal(false);
+    setShowMigrateConfirmModal(false);
     } finally {
       setLoadingLetter(false);
     }
@@ -1280,24 +1280,24 @@ export default function DeputyCenterLeaderApplicantsPage() {
                         Approved
                       </span>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={handleInviteForAdmissionExercise}
+                    <button
+                      type="button"
+                      onClick={handleInviteForAdmissionExercise}
                         disabled={sendingInvite || selectedApplication.status === 'REJECTED'}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-purple-500 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                      >
-                        {sendingInvite ? (
-                          <>
-                            <span className="h-4 w-4 rounded-full border-2 border-purple-500 border-t-transparent animate-spin" />
-                            Sending…
-                          </>
-                        ) : (
-                          <>
-                            <FileText className="h-4 w-4" />
-                            Invite for Admission Exercise
-                          </>
-                        )}
-                      </button>
+                      className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg border border-purple-500 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                      {sendingInvite ? (
+                        <>
+                          <span className="h-4 w-4 rounded-full border-2 border-purple-500 border-t-transparent animate-spin" />
+                          Sending…
+                        </>
+                      ) : (
+                        <>
+                          <FileText className="h-4 w-4" />
+                          Invite for Admission Exercise
+                        </>
+                      )}
+                    </button>
                     )}
                   </div>
                 </div>
@@ -1537,15 +1537,15 @@ export default function DeputyCenterLeaderApplicantsPage() {
                 <div>
                   <h3 className="text-xl font-bold text-gray-900 dark:text-white">
                     Migrate to Student
-                  </h3>
+                </h3>
                   <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
                     Review the filled Admission Confirmation Letter for{' '}
                     <span className="font-semibold text-gray-800 dark:text-gray-200">
                       {selectedApplication.firstname} {selectedApplication.surname}
                     </span>
                     . Letter fields are auto-generated from the student/application record.
-                  </p>
-                </div>
+                </p>
+              </div>
                 <button
                   type="button"
                   onClick={() => {

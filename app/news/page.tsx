@@ -8,7 +8,7 @@ import Navbar from '@/app/components/navbar/page';
 import Footer from '@/app/components/footer/page';
 import LoadErrorModal from '@/app/components/LoadErrorModal';
 import { getFriendlyErrorMessage } from '@/lib/friendly-error';
-import {
+import { 
   ArrowRight,
   Clock,
   Home,
@@ -79,7 +79,7 @@ const isUnoptimizedImage = (imageSrc: string | any): boolean => {
   if (typeof imageSrc === 'string') {
     return (
       imageSrc.startsWith('data:') ||
-      imageSrc.startsWith('http://') ||
+           imageSrc.startsWith('http://') || 
       imageSrc.startsWith('https://')
     );
   }
@@ -135,21 +135,21 @@ export default function NewsPage() {
       if (data.news) {
         const news = Array.isArray(data.news)
           ? data.news.map((item: any, index: number) => ({
-              id: item.id,
-              slug: item.slug,
-              category: formatCategory(item.category),
-              title: item.title,
-              excerpt: item.excerpt,
-              date: formatDate(item.publishedAt || item.createdAt),
-              author: item.author,
-              image: getImage(item.image, index),
-              content: item.content,
+          id: item.id,
+          slug: item.slug,
+          category: formatCategory(item.category),
+          title: item.title,
+          excerpt: item.excerpt,
+          date: formatDate(item.publishedAt || item.createdAt),
+          author: item.author,
+          image: getImage(item.image, index),
+          content: item.content,
               isFeatured: Boolean(item.isFeatured),
-              tags: Array.isArray(item.tags)
-                ? item.tags
-                : typeof item.tags === 'string'
-                  ? JSON.parse(item.tags)
-                  : [],
+          tags: Array.isArray(item.tags) 
+            ? item.tags 
+            : typeof item.tags === 'string' 
+              ? JSON.parse(item.tags) 
+              : [],
             }))
           : [];
         setNewsData(news);
@@ -187,7 +187,7 @@ export default function NewsPage() {
       const activeType = selectedType !== 'All' ? selectedType : categorySelect;
       const matchesType = activeType === 'All' || item.category === activeType;
       const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
+    const matchesSearch = 
         !q ||
         item.title.toLowerCase().includes(q) ||
         item.excerpt.toLowerCase().includes(q) ||
@@ -297,13 +297,13 @@ export default function NewsPage() {
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
-            <button
+                <button
               type="submit"
               className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700"
             >
               <Search className="h-3.5 w-3.5" />
               Search
-            </button>
+                </button>
           </form>
 
           <div className="flex w-full flex-wrap items-center gap-2 md:w-auto">
@@ -393,37 +393,37 @@ export default function NewsPage() {
         </div>
 
         {/* Grid */}
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
+          {loading ? (
+            <div className="flex flex-col items-center justify-center py-20">
             <PageLoader />
             <p className="text-sm text-slate-500">Loading news...</p>
-          </div>
+            </div>
         ) : pageItems.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-200 py-16 text-center dark:border-slate-800">
             <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-              {newsData.length === 0
+                {newsData.length === 0 
                 ? 'No news found yet. Published articles will appear here.'
-                : 'No news found matching your criteria.'}
-            </p>
-          </div>
-        ) : (
+                  : 'No news found matching your criteria.'}
+              </p>
+            </div>
+          ) : (
           <>
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {pageItems.map((item) => {
                 const minutes = estimateReadMinutes(item.content, item.excerpt);
                 return (
                   <article
-                    key={item.id}
+                  key={item.id}
                     className="group flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white transition-all duration-300 hover:border-emerald-500/40 hover:shadow-2xl hover:shadow-emerald-500/10 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40"
-                  >
+                >
                     <div>
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                        <Image
-                          src={item.image}
-                          alt={item.title}
-                          fill
+                    <Image 
+                      src={item.image} 
+                      alt={item.title}
+                      fill
                           className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                          unoptimized={isUnoptimizedImage(item.image)}
+                      unoptimized={isUnoptimizedImage(item.image)}
                           sizes="(max-width: 768px) 100vw, 33vw"
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-black/30" />
@@ -431,8 +431,8 @@ export default function NewsPage() {
                           <div className="flex flex-wrap items-center gap-1.5">
                             {item.category ? (
                               <span className="inline-flex items-center rounded-lg border border-white/10 bg-slate-900/80 px-2.5 py-1 text-[10px] font-bold tracking-wide text-white shadow-sm backdrop-blur-md">
-                                {item.category}
-                              </span>
+                        {item.category}
+                      </span>
                             ) : null}
                           </div>
                           <span className="inline-flex items-center rounded-lg bg-slate-900/70 px-2 py-0.5 text-[10px] font-semibold tracking-wider text-slate-200 uppercase backdrop-blur-md">
@@ -443,17 +443,17 @@ export default function NewsPage() {
                           <span className="ml-auto flex items-center gap-1 rounded-md bg-black/40 px-2 py-0.5 text-[10px] text-slate-300 backdrop-blur-sm">
                             <Clock className="h-3 w-3 text-emerald-400" />
                             {minutes} min read
-                          </span>
-                        </div>
+                      </span>
+                    </div>
                       </div>
 
                       <div className="space-y-3 p-5">
                         <h3 className="line-clamp-2 text-base leading-snug font-bold text-slate-900 transition-colors group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
                           <Link href={`/news/${item.slug}`}>{item.title}</Link>
-                        </h3>
+                    </h3>
                         <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                          {item.excerpt}
-                        </p>
+                      {item.excerpt}
+                    </p>
                       </div>
                     </div>
 
@@ -469,7 +469,7 @@ export default function NewsPage() {
                         Read Article
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/link:translate-x-1" />
                       </button>
-                    </div>
+                  </div>
                   </article>
                 );
               })}

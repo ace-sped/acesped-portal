@@ -125,6 +125,7 @@ export async function GET(request: NextRequest) {
                             firstname: true,
                             surname: true,
                             email: true,
+                            phoneNumber: true,
                             avatar: true
                         }
                     },
@@ -135,6 +136,7 @@ export async function GET(request: NextRequest) {
                             email: true,
                             firstname: true,
                             surname: true,
+                            phoneNumber: true,
                             avatar: true,
                             programType: true
                         }
@@ -206,6 +208,7 @@ export async function GET(request: NextRequest) {
                     surname: student.personalInfo?.surname || student.application?.surname || '',
                     name: `${student.personalInfo?.surname || student.application?.surname || ''} ${student.personalInfo?.firstname || student.application?.firstname || ''}`.trim() || 'Student',
                     email: student.personalInfo?.email || student.application?.email || null,
+                    phone: student.personalInfo?.phoneNumber || student.application?.phoneNumber || null,
                     avatar: student.personalInfo?.avatar || student.application?.avatar || null,
                     program: student.programmes[0]?.program.title || 'N/A',
                     programType: student.application?.programType || student.programmes[0]?.program.level || 'N/A',

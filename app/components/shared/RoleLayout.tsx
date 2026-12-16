@@ -323,7 +323,7 @@ export default function RoleLayout({
                 className="hidden rounded-lg p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700 md:inline-flex dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
                 aria-label="Toggle sidebar"
               >
-                <Menu className="h-6 w-6" />
+                  <Menu className="h-6 w-6" />
               </button>
 
               <div className="relative hidden min-w-0 max-w-md flex-1 md:block">

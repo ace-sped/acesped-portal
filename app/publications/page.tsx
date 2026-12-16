@@ -571,7 +571,7 @@ function PublicationsPageContent() {
       )}
 
             <Footer />
-    </div>
+        </div>
   );
 }
 
