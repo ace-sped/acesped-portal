@@ -181,15 +181,13 @@ export const DEFAULT_LABORATORIES: LaboratorySeed[] = [
 ];
 
 export async function ensureLaboratories() {
-  const existing = await prisma.laboratory.findMany({
-    select: { slug: true },
-  });
-  const existingSlugs = new Set(existing.map((lab) => lab.slug));
-  const missing = DEFAULT_LABORATORIES.filter((seed) => !existingSlugs.has(seed.slug));
+  const count = await prisma.laboratory.count();
 
-  if (missing.length) {
+  // Seed the catalogue only when it is empty. Recreating missing default
+  // slugs would undo a delete on the next page load.
+  if (count === 0) {
     await prisma.laboratory.createMany({
-      data: missing.map((seed) => ({
+      data: DEFAULT_LABORATORIES.map((seed) => ({
         name: seed.name,
         slug: seed.slug,
         description: seed.description,

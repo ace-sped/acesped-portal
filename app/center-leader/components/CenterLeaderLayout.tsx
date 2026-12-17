@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, User, Settings, FileText, Shield,
   LogOut, Menu, X, ChevronDown,
-  Bell, Search, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList
+  Bell, Search, UserPlus, GraduationCap, Newspaper, UserCircle, ClipboardList, FlaskConical
 } from 'lucide-react';
 import { useRoleNavigation, type RoleNavItem } from '@/app/hooks/useRoleNavigation';
 import { useDashboardSidebar } from '@/app/hooks/useDashboardSidebar';
@@ -40,6 +40,7 @@ const FALLBACK_NAVIGATION: RoleNavItem[] = [
   { name: 'Statement of Results', href: '/center-leader/statement-of-results', icon: FileText },
   { name: 'Support Letter', href: '/center-leader/support-letter', icon: FileText },
   { name: 'Manage News', href: '/center-leader/news', icon: Newspaper },
+  { name: 'Laboratories', href: '/center-leader/news/laboratories', icon: FlaskConical },
   { name: 'Profile', href: '/center-leader/profile', icon: User },
   { name: 'Settings', href: '/center-leader/settings', icon: Settings },
 ];
