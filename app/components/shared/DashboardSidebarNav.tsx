@@ -6,6 +6,19 @@ import Link from 'next/link';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { RoleNavChild, RoleNavItem } from '@/app/hooks/useRoleNavigation';
 
+const VIEWPORT_PAD = 8;
+
+/** Keep a right-hand flyout inside the viewport and scroll when it is taller than the screen. */
+function placeFlyout(anchorTop: number) {
+  const minHeight = 120;
+  const top = Math.max(
+    VIEWPORT_PAD,
+    Math.min(anchorTop, window.innerHeight - VIEWPORT_PAD - minHeight)
+  );
+  const maxHeight = Math.max(minHeight, window.innerHeight - top - VIEWPORT_PAD);
+  return { top, maxHeight };
+}
+
 function isNavTreeActive(item: RoleNavChild, pathname: string, rootHref?: string): boolean {
   if (pathname === item.href || pathname.startsWith(`${item.href}/`)) return true;
   if (rootHref && item.href === rootHref && pathname === rootHref) return true;
@@ -106,7 +119,7 @@ function DesktopFlyoutItem({
   const hasChildren = Boolean(item.children?.length);
   const childActive = isNavTreeActive(item, pathname, rootHref);
   const [nestedOpen, setNestedOpen] = useState(false);
-  const [nestedPos, setNestedPos] = useState({ top: 0, left: 0 });
+  const [nestedPos, setNestedPos] = useState({ top: 0, left: 0, maxHeight: 320 });
   const rowRef = useRef<HTMLDivElement | null>(null);
   const nestedCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -124,10 +137,9 @@ function DesktopFlyoutItem({
     if (el) {
       const rect = el.getBoundingClientRect();
       const menuWidth = 224;
-      const pad = 8;
-      const left = Math.min(rect.right + 4, window.innerWidth - menuWidth - pad);
-      const top = Math.min(Math.max(pad, rect.top), window.innerHeight - 240);
-      setNestedPos({ top, left: Math.max(pad, left) });
+      const left = Math.min(rect.right + 4, window.innerWidth - menuWidth - VIEWPORT_PAD);
+      const { top, maxHeight } = placeFlyout(rect.top);
+      setNestedPos({ top, left: Math.max(VIEWPORT_PAD, left), maxHeight });
     }
     setNestedOpen(true);
   };
@@ -190,8 +202,8 @@ function DesktopFlyoutItem({
       {nestedOpen
         ? createPortal(
             <div
-              className="fixed z-[120] max-h-[min(60vh,24rem)] w-[min(14rem,calc(100vw-1rem))] min-w-52 overflow-y-auto rounded-lg border border-green-800 bg-green-900 py-2 shadow-xl"
-              style={{ left: nestedPos.left, top: nestedPos.top }}
+              className="fixed z-[120] w-[min(14rem,calc(100vw-1rem))] min-w-52 overflow-y-auto overscroll-contain rounded-lg border border-green-800 bg-green-900 py-2 shadow-xl"
+              style={{ left: nestedPos.left, top: nestedPos.top, maxHeight: nestedPos.maxHeight }}
               onMouseEnter={openNested}
               onMouseLeave={scheduleCloseNested}
               role="menu"
@@ -235,7 +247,7 @@ export default function DashboardSidebarNav({
 }) {
   const [openFlyout, setOpenFlyout] = useState<string | null>(null);
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
-  const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0 });
+  const [flyoutPos, setFlyoutPos] = useState({ top: 0, left: 0, maxHeight: 480 });
   const [mounted, setMounted] = useState(false);
   const flyoutItemRefs = useRef<Record<string, HTMLLIElement | null>>({});
   const flyoutCloseTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -269,7 +281,8 @@ export default function DashboardSidebarNav({
     const el = flyoutItemRefs.current[name];
     if (el) {
       const rect = el.getBoundingClientRect();
-      setFlyoutPos({ top: rect.top, left: rect.right + 4 });
+      const { top, maxHeight } = placeFlyout(rect.top);
+      setFlyoutPos({ top, left: rect.right + 4, maxHeight });
     }
     setOpenFlyout(name);
   };
@@ -282,6 +295,19 @@ export default function DashboardSidebarNav({
   };
 
   useEffect(() => () => clearFlyoutClose(), []);
+
+  useEffect(() => {
+    if (!openFlyout || isMobile) return;
+    const update = () => {
+      const el = flyoutItemRefs.current[openFlyout];
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const { top, maxHeight } = placeFlyout(rect.top);
+      setFlyoutPos({ top, left: rect.right + 4, maxHeight });
+    };
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [openFlyout, isMobile]);
 
   const itemPad = compact ? 'px-3 py-2' : 'px-3 py-2.5 sm:px-4 sm:py-3';
   const iconSize = compact ? 'h-4 w-4 mr-2.5' : 'h-5 w-5 mr-3';
@@ -390,8 +416,12 @@ export default function DashboardSidebarNav({
               {mounted && isFlyoutOpen
                 ? createPortal(
                     <div
-                      className="fixed z-50 max-h-[min(70vh,28rem)] w-[min(16rem,calc(100vw-1rem))] min-w-52 overflow-y-auto rounded-lg border border-green-800 bg-green-900 py-2 shadow-xl"
-                      style={{ left: flyoutPos.left, top: flyoutPos.top }}
+                      className="fixed z-50 w-[min(16rem,calc(100vw-1rem))] min-w-52 overflow-y-auto overscroll-contain rounded-lg border border-green-800 bg-green-900 py-2 shadow-xl"
+                      style={{
+                        left: flyoutPos.left,
+                        top: flyoutPos.top,
+                        maxHeight: flyoutPos.maxHeight,
+                      }}
                       onMouseEnter={() => openNavFlyout(item.name)}
                       onMouseLeave={scheduleCloseNavFlyout}
                       role="menu"

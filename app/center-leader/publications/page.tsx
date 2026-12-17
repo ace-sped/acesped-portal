@@ -85,8 +85,8 @@ export default function CenterLeaderPublicationsPage() {
     setTimeout(() => setMessage(null), 4000);
   };
 
-  const fetchPublications = async () => {
-    setLoading(true);
+  const fetchPublications = async (options?: { silent?: boolean }) => {
+    if (!options?.silent) setLoading(true);
     try {
       const res = await fetch('/api/admin/publications');
       const data = await res.json();
@@ -94,7 +94,7 @@ export default function CenterLeaderPublicationsPage() {
       else showMessage('error', data.message || 'Failed to load publications');
     } catch (error) {
       console.error(error);
-      showMessage('error', 'Failed to load publications');
+      if (!options?.silent) showMessage('error', 'Failed to load publications');
     } finally {
       setLoading(false);
     }
@@ -225,9 +225,10 @@ export default function CenterLeaderPublicationsPage() {
         return;
       }
       showMessage('success', 'Publication deleted');
+      setPublications((current) => current.filter((item) => item.id !== selected.id));
       setDeleteOpen(false);
       setSelected(null);
-      await fetchPublications();
+      await fetchPublications({ silent: true });
     } catch (error) {
       console.error(error);
       showMessage('error', 'Failed to delete publication');

@@ -282,15 +282,12 @@ export function mapDbPublication(record: DbPublication): Publication {
 }
 
 export async function ensurePublications() {
-  const existing = await prisma.publication.findMany({
-    select: { slug: true },
-  });
-  const existingSlugs = new Set(existing.map((item) => item.slug));
-  const missing = DEFAULT_PUBLICATIONS.filter((seed) => !existingSlugs.has(seed.slug));
+  const count = await prisma.publication.count();
 
-  if (missing.length) {
+  // Seed only an empty archive. Restoring missing default slugs would undo a delete.
+  if (count === 0) {
     await prisma.publication.createMany({
-      data: missing.map((seed) => ({
+      data: DEFAULT_PUBLICATIONS.map((seed) => ({
         title: seed.title,
         slug: seed.slug,
         abstract: seed.abstract,

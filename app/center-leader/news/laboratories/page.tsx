@@ -488,12 +488,16 @@ export default function CenterLeaderLaboratoriesPage() {
                   key={lab.id}
                   className="flex flex-col overflow-hidden rounded-2xl border border-[#e5f3ea] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition hover:-translate-y-0.5 hover:shadow-md"
                 >
-                  <div className="relative aspect-[16/9] bg-emerald-50">
+                  <div className="relative aspect-[16/9] overflow-hidden bg-emerald-50">
                     {lab.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={lab.image} alt={lab.name} className="h-full w-full object-cover" />
+                      <img
+                        src={lab.image}
+                        alt={lab.name}
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
                     ) : (
-                      <div className="flex h-full items-center justify-center text-emerald-300">
+                      <div className="absolute inset-0 flex items-center justify-center text-emerald-300">
                         <FlaskConical className="h-10 w-10" />
                       </div>
                     )}
@@ -544,8 +548,7 @@ export default function CenterLeaderLaboratoriesPage() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-[#eef6f1] pt-4">
-                      <p className="font-mono text-xs text-gray-400">Order {lab.displayOrder}</p>
+                    <div className="mt-4 flex items-center justify-end border-t border-[#eef6f1] pt-4">
                       <div className="flex gap-2">
                         <button
                           type="button"
